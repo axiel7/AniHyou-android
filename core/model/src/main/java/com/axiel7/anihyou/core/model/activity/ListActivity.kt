@@ -1,9 +1,9 @@
 package com.axiel7.anihyou.core.model.activity
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.capitalize
-import androidx.compose.ui.text.intl.Locale
 import com.axiel7.anihyou.core.network.fragment.ListActivityFragment
 import com.axiel7.anihyou.core.resources.R
 
@@ -31,7 +31,7 @@ fun ListActivityFragment.text(): String {
             readStatus -> stringResource(R.string.read_chapter_of, progress!!, mediaTitle)
             rereadChapterStatus -> stringResource(R.string.reread_chapter_of, progress!!, mediaTitle)
             rereadStatus -> stringResource(R.string.reread_media, mediaTitle)
-            else -> "${status?.capitalize(Locale.current)} $progress of $mediaTitle"
+            else -> "${status?.capitalize(LocalLocale.current)} $progress of $mediaTitle"
         }
     } else {
         when (status) {
@@ -40,7 +40,7 @@ fun ListActivityFragment.text(): String {
             completedStatus -> stringResource(R.string.completed_media, mediaTitle)
             droppedStatus -> stringResource(R.string.dropped_media, mediaTitle)
             pausedWatchingStatus, pausedReadingStatus -> stringResource(R.string.paused_media, mediaTitle)
-            else -> "${status?.capitalize(Locale.current)} $mediaTitle"
+            else -> "${status?.capitalize(LocalLocale.current)} $mediaTitle"
         }
     }
 }

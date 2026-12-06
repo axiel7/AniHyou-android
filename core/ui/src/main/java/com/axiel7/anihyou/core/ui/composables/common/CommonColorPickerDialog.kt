@@ -12,7 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
@@ -121,7 +121,7 @@ fun CommonColorPickerDialog(
                     state = textFieldState,
                     label = { Text(text = "HEX") },
                     prefix = { Text(text = "#") },
-                    inputTransformation = InputTransformation.maxLength(maxLength),
+                    inputTransformation = InputTransformation.maxLengthTrim(maxLength),
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
             }

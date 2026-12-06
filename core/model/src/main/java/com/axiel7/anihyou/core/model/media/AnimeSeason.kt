@@ -54,6 +54,7 @@ fun LocalDateTime.season(): MediaSeason {
         Month.MARCH, Month.APRIL, Month.MAY -> MediaSeason.SPRING
         Month.JUNE, Month.JULY, Month.AUGUST -> MediaSeason.SUMMER
         Month.SEPTEMBER, Month.OCTOBER, Month.NOVEMBER -> MediaSeason.FALL
+        null -> MediaSeason.UNKNOWN__
     }
 }
 

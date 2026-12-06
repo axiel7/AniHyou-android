@@ -79,7 +79,7 @@ class NotificationWorker(
                         defaultPreferencesRepository.setLastNotificationCreatedAt(createdAt)
                     }
                 }
-                newNotifications.groupBy { it.type }.forEach { (type, notifications) ->
+                newNotifications.groupBy { it.type }.forEach { [type, notifications] ->
                     val group = type?.asGroup() ?: NotificationTypeGroup.ALL
                     val allowedNotifications = notifications.mapNotNull { notification ->
                         val notificationAllowances = animeNotificationsRepository.getAnimeNotificationById(notification.contentId)
@@ -117,7 +117,7 @@ class NotificationWorker(
                         notification to localizedText
                     }
 
-                    allowedNotifications.forEach { (notification, localizedText) ->
+                    allowedNotifications.forEach { [notification, localizedText] ->
                         var pendingIntent: PendingIntent? = null
                         val deepLinkType = group.asDeepLinkType()
                         if (deepLinkType != null) runCatching {
