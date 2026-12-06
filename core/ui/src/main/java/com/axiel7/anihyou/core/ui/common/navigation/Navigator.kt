@@ -39,7 +39,7 @@ class Navigator(val state: NavigationState) : INavigator {
         // If we're at the base of the current route, go back to the start route stack.
         if (currentRoute == state.topLevelRoute) {
             state.topLevelRoute = state.startRoute
-        } else {
+        } else if (currentStack.size > 1) {
             currentStack.removeLastOrNull()
         }
     }
