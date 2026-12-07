@@ -285,6 +285,7 @@ private fun StickyHeader(
         DayOfWeek.FRIDAY -> R.string.friday
         DayOfWeek.SATURDAY -> R.string.saturday
         DayOfWeek.SUNDAY -> R.string.sunday
+        null -> R.string.unknown
     }
     val title = stringResource(id = titleId)
     val media = mediaList.maxWithOrNull(

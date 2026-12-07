@@ -188,6 +188,7 @@
     <string name="birthday">День народження</string>
     <string name="death">Смерть</string>
     <string name="age">Вік</string>
+    <string name="height">Зріст</string>
     <string name="gender">Ґендер</string>
     <string name="blood_type">Група крові</string>
     <string name="years_active">Роки активності</string>
@@ -712,5 +713,7 @@
     <string name="saved_filters">Збережені фільтри</string>
     <string name="filter_name">Назва фільтру</string>
     <string name="save_current_filters">Зберегти поточні фільтри</string>
+    <string name="variables">Змінні</string>
+    <string name="image_downloading">Завантажується зображення…</string>
     <string name="image_download_title">Зображення</string>
 </resources>

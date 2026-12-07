@@ -14,10 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.capitalize
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -65,7 +65,7 @@ fun MediaStatsView(
                             Text(
                                 text = buildString {
                                     append("#${ranking.rank.format()}")
-                                    append(" ${ranking.context.capitalize(Locale.current)}")
+                                    append(" ${ranking.context.capitalize(LocalLocale.current)}")
                                     ranking.season?.let { append(" ${it.localized()}") }
                                     ranking.year?.let { append(" $it") }
                                 },
