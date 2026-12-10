@@ -1,0 +1,152 @@
+package com.axiel7.anihyou.core.model.stats.wrapped
+
+import com.axiel7.anihyou.core.network.type.MediaListStatus
+import com.axiel7.anihyou.core.network.type.MediaType
+
+private const val DEFAULT_TOP = 5
+private const val STUDIO_MIN_ENTRIES = 2
+private const val STUDIO_SCORE_MIN_ENTRIES = 1
+
+val defaultWrappedCalculators = listOf(
+    TotalsCalculator(),
+    TopGenresCalculator(),
+    TopStudiosCalculator(),
+    TopScoredStudiosCalculator(),
+    TopFormatsCalculator(),
+    TopCountriesCalculator(),
+    TopRatedCalculator(),
+    MostRewatchedCalculator(),
+    LongestCompletedCalculator(),
+)
+
+class TotalsCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        val scored = entries.filter { it.score > 0 }
+        b.totals = WrappedTotals(
+            entriesCount = entries.size,
+            completedCount = entries.count { it.listStatus == MediaListStatus.COMPLETED },
+            droppedCount = entries.count { it.listStatus == MediaListStatus.DROPPED },
+            planningCount = entries.count { it.listStatus == MediaListStatus.PLANNING },
+            inProgressCount = entries.count {
+                it.listStatus == MediaListStatus.CURRENT || it.listStatus == MediaListStatus.REPEATING
+            },
+            episodesWatched = entries.filter { it.type == MediaType.ANIME }
+                .sumOf { it.consumedUnits.toLong() },
+            chaptersRead = entries.filter { it.type == MediaType.MANGA }
+                .sumOf { (it.progress ?: 0).toLong() * (it.repeat + 1) },
+            volumesRead = entries.filter { it.type == MediaType.MANGA }
+                .sumOf { (it.progressVolumes ?: 0).toLong() * (it.repeat + 1) },
+            minutesWatched = entries.sumOf { it.minutesWatched },
+            rewatchedUnits = entries.sumOf {
+                it.repeat * ((it.progress ?: 0).takeIf { p -> p > 0 } ?: (it.progressVolumes ?: 0))
+            },
+            scoredCount = scored.size,
+            meanScore = if (scored.isEmpty()) 0.0
+            else scored.sumOf { it.score } / scored.size,
+        )
+    }
+}
+
+class TopGenresCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topGenres = entries
+            .flatMap { it.genres }
+            .groupingBy { it }
+            .eachCount()
+            .map { (name, count) -> WrappedTopItem(name, count) }
+            .sortedWith(compareByDescending<WrappedTopItem> { it.count }.thenBy { it.name })
+            .take(DEFAULT_TOP)
+    }
+}
+
+class TopStudiosCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topStudios = entries
+            .flatMap { entry -> entry.studios.filter { it.isAnimationStudio }.map { it to entry } }
+            .groupBy({ it.first }, { it.second })
+            .filterValues { it.size >= STUDIO_MIN_ENTRIES }
+            .map { (studio, list) -> WrappedStudioStat(studio, list.size, 0.0) }
+            .sortedByDescending { it.entriesCount }
+            .take(DEFAULT_TOP)
+    }
+}
+
+class TopScoredStudiosCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topScoredStudios = entries
+            .flatMap { entry -> entry.studios.filter { it.isAnimationStudio }.map { it to entry } }
+            .groupBy({ it.first }, { it.second })
+            .filterValues { it.size >= STUDIO_SCORE_MIN_ENTRIES }
+            .mapNotNull { (studio, list) ->
+                val scored = list.filter { it.score > 0 }
+                if (scored.isEmpty()) null
+                else WrappedStudioStat(
+                    studio = studio,
+                    entriesCount = list.size,
+                    userAverageScore = scored.sumOf { it.score } / scored.size
+                )
+            }
+            .sortedWith(
+                compareByDescending<WrappedStudioStat> { it.userAverageScore }
+                    .thenByDescending { it.entriesCount }
+            )
+            .take(DEFAULT_TOP)
+    }
+}
+
+class TopFormatsCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topFormats = entries
+            .mapNotNull { it.format?.name }
+            .groupingBy { it }
+            .eachCount()
+            .map { (name, count) -> WrappedTopItem(name, count) }
+            .sortedByDescending { it.count }
+            .take(DEFAULT_TOP)
+    }
+}
+
+class TopCountriesCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topCountries = entries
+            .mapNotNull { it.countryOfOrigin }
+            .groupingBy { it }
+            .eachCount()
+            .map { (country, count) ->
+                WrappedTopItem(country.name.lowercase().replaceFirstChar { it.uppercase() }, count)
+            }
+            .sortedByDescending { it.count }
+            .take(DEFAULT_TOP)
+    }
+}
+
+class TopRatedCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.topRated = entries
+            .filter { it.score > 0 }
+            .sortedWith(
+                compareByDescending<WrappedEntry> { it.score }.thenByDescending { it.consumedUnits }
+            )
+            .take(DEFAULT_TOP)
+    }
+}
+
+class MostRewatchedCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.mostRewatched = entries
+            .filter { it.repeat > 0 }
+            .sortedWith(
+                compareByDescending<WrappedEntry> { it.repeat }.thenByDescending { it.consumedUnits }
+            )
+            .take(DEFAULT_TOP)
+    }
+}
+
+class LongestCompletedCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        b.longestCompleted = entries
+            .filter { it.listStatus == MediaListStatus.COMPLETED }
+            .sortedByDescending { it.consumedUnits }
+            .take(DEFAULT_TOP)
+    }
+}

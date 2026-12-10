@@ -46,6 +46,17 @@ dependencies {
     implementation(libs.androidx.material3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.apollo.runtime)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+}
+tasks.withType<Test> {
+    testLogging {
+        showStandardStreams = true
+    }
+    listOf("wrapped.userId", "wrapped.year", "wrapped.season", "wrapped.scoreFormat").forEach { key ->
+        providers.systemProperty(key).orNull?.let { value ->
+            systemProperty(key, value)
+        }
+    }
 }
