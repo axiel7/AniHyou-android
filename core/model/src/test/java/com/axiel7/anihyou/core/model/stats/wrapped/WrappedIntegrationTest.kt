@@ -29,7 +29,7 @@ class WrappedIntegrationTest {
     @Test
     fun `build wrapped from a public profile`() = runBlocking {
         val year = System.getProperty("wrapped.year")?.toIntOrNull()
-            ?: LocalDate.now().year - 1
+            ?: LocalDate.now().year
 
         // 1=winter, 2=spring, 3=summer, 4=fall; unset = whole year
         val seasonNumber = System.getProperty("wrapped.season")?.toIntOrNull()
@@ -60,7 +60,7 @@ class WrappedIntegrationTest {
             .build()
 
         try {
-            val userIdProperty = System.getProperty("wrapped.userId") ?: "MagnarIUK"
+            val userIdProperty = System.getProperty("wrapped.userId") ?: "x8laye4rtest"
             val userId = userIdProperty.toIntOrNull()
                 ?: client.query(
                     UserBasicInfoQuery(userId = Optional.absent(), name = Optional.present(userIdProperty))
@@ -168,6 +168,23 @@ class WrappedIntegrationTest {
             printTop("TOP RATED", wrapped.topRated) { "${it.score}" }
             printTop("MOST REWATCHED", wrapped.mostRewatched) { "x${it.repeat}" }
             printTop("LONGEST COMPLETED", wrapped.longestCompleted) { "${it.consumedUnits} eps" }
+
+            // if ScoreFormat is POINT_3 it outputs empty lists because it's too inaccurate
+            fun printHottestTakes(label: String, takes: List<HottestTakesStat>) {
+                println("  $label")
+                if (takes.isEmpty()) {
+                    println("  NONE")
+                } else {
+                    takes.forEachIndexed { i, take ->
+                        val sign = if (take.difference >= 0) "+" else ""
+                        println("  ${i + 1}. ${(take.media.title ?: "?").padEnd(38).take(38)} $sign${"%.1f".format(take.difference)}%")
+                    }
+                }
+                line()
+            }
+            printHottestTakes("HOTTEST TAKES OVERRATED", wrapped.hottestTakesOverrated)
+            printHottestTakes("HOTTEST TAKES UNDERRATED", wrapped.hottestTakesUnderrated)
+
 
             h1("  BADGES & TITLES")
             wrapped.badges.forEach { b ->

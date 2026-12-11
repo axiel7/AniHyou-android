@@ -7,7 +7,9 @@ object WrappedAlgorithm {
     fun build(period: WrappedPeriod, allEntries: List<WrappedEntry>, scoreFormat: ScoreFormat = ScoreFormat.POINT_10): WrappedResult {
         val entries = allEntries.filter { period.contains(it.watchDate) }
         val builder = WrappedResultBuilder(period)
-        defaultWrappedCalculators.forEach { it.calculate(entries, builder) }
+
+        (defaultWrappedCalculators + HottestTakesCalculator(scoreFormat))
+            .forEach { it.calculate(entries, builder) }
         val partial = builder.build()
 
         val badges = defaultWrappedBadges.mapNotNull { def ->
@@ -68,6 +70,11 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
         internal set
     var longestCompleted: List<WrappedEntry> = emptyList()
         internal set
+    var hottestTakesOverrated: List<HottestTakesStat> = emptyList()
+        internal set
+
+    var hottestTakesUnderrated: List<HottestTakesStat> = emptyList()
+        internal set
 
     fun build() = WrappedResult(
         period = period,
@@ -79,6 +86,8 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
         topFormats = topFormats,
         topCountries = topCountries,
         topRated = topRated,
+        hottestTakesOverrated = hottestTakesOverrated,
+        hottestTakesUnderrated = hottestTakesUnderrated,
         mostRewatched = mostRewatched,
         longestCompleted = longestCompleted,
     )
