@@ -10,6 +10,7 @@ import com.axiel7.anihyou.core.model.media.endMonth
 import com.axiel7.anihyou.core.model.media.startMonth
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 
 sealed interface WrappedPeriod {
     val startDate: LocalDate
@@ -107,6 +108,23 @@ data class HottestTakesStat(
     val media: WrappedEntry,
     val difference: Double,
 )
+
+enum class HotTakeTier(val label: String) {
+    LUKEWARM("barely a take"),
+    MILD("a mildly annoying take"),
+    SPICY("a spicy take"),
+    HOT("a hot take"),
+    WASABI("a WASABI LEVEL take")
+}
+val HottestTakesStat.tier: HotTakeTier get() = hotTakeTier(difference)
+
+fun hotTakeTier(delta: Double): HotTakeTier = when {
+    abs(delta) >= 75 -> HotTakeTier.WASABI
+    abs(delta) >= 65 -> HotTakeTier.HOT
+    abs(delta) >= 50 -> HotTakeTier.SPICY
+    abs(delta) >= 30 -> HotTakeTier.MILD
+    else -> HotTakeTier.LUKEWARM
+}
 
 data class WrappedTotals(
     val entriesCount: Int = 0,

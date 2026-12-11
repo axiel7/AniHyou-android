@@ -8,7 +8,7 @@ object WrappedAlgorithm {
         val entries = allEntries.filter { period.contains(it.watchDate) }
         val builder = WrappedResultBuilder(period)
 
-        (defaultWrappedCalculators + HottestTakesCalculator(scoreFormat))
+        (defaultWrappedCalculators + formatDependantCalculators(scoreFormat))
             .forEach { it.calculate(entries, builder) }
         val partial = builder.build()
 

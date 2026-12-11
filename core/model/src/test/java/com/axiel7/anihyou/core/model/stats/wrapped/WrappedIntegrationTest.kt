@@ -177,7 +177,10 @@ class WrappedIntegrationTest {
                 } else {
                     takes.forEachIndexed { i, take ->
                         val sign = if (take.difference >= 0) "+" else ""
-                        println("  ${i + 1}. ${(take.media.title ?: "?").padEnd(38).take(38)} $sign${"%.1f".format(take.difference)}%")
+                        println(
+                            "  ${i + 1}. ${(take.media.title ?: "?").padEnd(38).take(38)} " +
+                                    "$sign${"%.1f".format(take.difference)}% — ${take.tier.label}"
+                        )
                     }
                 }
                 line()

@@ -22,6 +22,9 @@ val defaultWrappedCalculators = listOf(
     LongestCompletedCalculator(),
 )
 
+fun formatDependantCalculators(scoreFormat: ScoreFormat): List<WrappedCalculator> =
+    listOf(HottestTakesCalculator(scoreFormat))
+
 class TotalsCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
         val scored = entries.filter { it.score > 0 }
@@ -156,12 +159,10 @@ class LongestCompletedCalculator : WrappedCalculator {
 
 class HottestTakesCalculator(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10) : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
-        if (scoreFormat == ScoreFormat.POINT_3 || scoreFormat == ScoreFormat.UNKNOWN__) {
-            return
-        }
+        if (scoreFormat !in percentConvertibleFormats) return
 
         val step = 100 / scoreFormat.maxRawScore()
-        val threshold = max(25.0, step * 1.5)
+        val threshold = max(15.0, step * 1.5)
 
        val hottestTakes = entries
             .mapNotNull { media ->
