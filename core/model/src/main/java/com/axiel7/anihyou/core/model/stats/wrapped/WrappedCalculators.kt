@@ -2,6 +2,9 @@ package com.axiel7.anihyou.core.model.stats.wrapped
 
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaType
+import com.axiel7.anihyou.core.network.type.ScoreFormat
+import kotlin.math.abs
+import kotlin.math.max
 
 private const val DEFAULT_TOP = 5
 private const val STUDIO_MIN_ENTRIES = 2
@@ -148,5 +151,37 @@ class LongestCompletedCalculator : WrappedCalculator {
             .filter { it.listStatus == MediaListStatus.COMPLETED }
             .sortedByDescending { it.consumedUnits }
             .take(DEFAULT_TOP)
+    }
+}
+
+class HottestTakesCalculator(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10) : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        if (scoreFormat == ScoreFormat.POINT_3 || scoreFormat == ScoreFormat.UNKNOWN__) {
+            return
+        }
+
+        val step = 100 / scoreFormat.maxRawScore()
+        val threshold = max(25.0, step * 1.5)
+
+       val hottestTakes = entries
+            .mapNotNull { media ->
+                val weighted = media.weightedScore ?: return@mapNotNull null // filter out null
+                if (weighted <= 0) return@mapNotNull null // filter out invalid scores
+                if (media.score <= 0.0) return@mapNotNull null // filter out unscored entries
+
+                // filter out the non-hot takes based on the score difference
+                val difference = scoreFormat.convertToPercent(media.score) - weighted
+                if( abs(difference) < threshold) return@mapNotNull null
+
+                HottestTakesStat(
+                    media = media,
+                    difference = difference
+                )
+            }
+
+       b.hottestTakesUnderrated = hottestTakes.filter { it.difference > 0 }
+           .sortedByDescending { it.difference }.take(DEFAULT_TOP)
+       b.hottestTakesOverrated = hottestTakes.filter { it.difference < 0 }
+           .sortedBy { it.difference }.take(DEFAULT_TOP)
     }
 }

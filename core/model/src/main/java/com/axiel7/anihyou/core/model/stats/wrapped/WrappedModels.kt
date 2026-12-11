@@ -103,6 +103,11 @@ data class WrappedStudioStat(
     val userAverageScore: Double,
 )
 
+data class HottestTakesStat(
+    val media: WrappedEntry,
+    val difference: Double,
+)
+
 data class WrappedTotals(
     val entriesCount: Int = 0,
     val completedCount: Int = 0,
@@ -139,6 +144,8 @@ data class WrappedResult(
     val topFormats: List<WrappedTopItem> = emptyList(),
     val topCountries: List<WrappedTopItem> = emptyList(),
     val topRated: List<WrappedEntry> = emptyList(),
+    val hottestTakesOverrated: List<HottestTakesStat> = emptyList(),
+    val hottestTakesUnderrated: List<HottestTakesStat> = emptyList(),
     val mostRewatched: List<WrappedEntry> = emptyList(),
     val longestCompleted: List<WrappedEntry> = emptyList(),
     val badges: List<WrappedBadge> = emptyList(),
