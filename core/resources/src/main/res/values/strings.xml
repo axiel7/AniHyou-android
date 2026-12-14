@@ -688,7 +688,7 @@
         <item quantity="one">Episode %1$d of %2$s aired.</item>
         <item quantity="other">Episode %1$d of %2$s aired.</item>
     </plurals>
-    <string name="notification_start_episode_aired">%1$s started airing</string>
+    <string name="notification_start_episode_aired">%1$s started airing.</string>
     <string name="notification_end_episode_aired">%1$s finished airing.</string>
     <string name="notification_activity_liked">%s liked your activity.</string>
     <string name="notification_activity_reply_liked">%s liked your activity reply.</string>
