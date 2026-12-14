@@ -692,7 +692,6 @@
         <item quantity="many">Вийшов %1$d-ий епізод «%2$s».</item>
         <item quantity="other">Вийшов %1$d-ий епізод «%2$s».</item>
     </plurals>
-    <string name="notification_start_episode_aired">Почало виходити аніме «%1$s».</string>
     <string name="notification_end_episode_aired">Завершився вихід аніме «%1$s».</string>
     <string name="notification_activity_liked">%s вподобує вашу активність.</string>
     <string name="notification_activity_reply_liked">%s вподобує вашу відповідь на активність.</string>
