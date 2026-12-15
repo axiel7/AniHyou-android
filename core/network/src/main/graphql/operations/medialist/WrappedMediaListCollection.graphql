@@ -1,0 +1,52 @@
+query UserWrappedMediaList(
+    $userId: Int,
+    $type: MediaType,
+    $sort: [MediaListSort],
+    $chunk: Int,
+    $perChunk: Int
+) {
+    User(id: $userId) {
+        mediaListOptions {
+            scoreFormat
+        }
+    }
+    MediaListCollection(
+        userId: $userId,
+        type: $type,
+        sort: $sort,
+        chunk: $chunk,
+        perChunk: $perChunk
+    ) {
+        hasNextChunk
+        lists {
+            isCustomList
+            entries {
+                ...WrappedMediaListEntry
+            }
+        }
+    }
+}
+
+fragment WrappedMediaListEntry on MediaList {
+    ...BasicMediaListEntry
+    mediaId
+    media {
+        ...BasicMediaDetails
+        coverImage {
+            large
+            color
+        }
+        countryOfOrigin
+        season
+        seasonYear
+        weightedScore
+        genres
+        studios {
+            nodes {
+                id
+                name
+                isAnimationStudio
+            }
+        }
+    }
+}
