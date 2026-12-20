@@ -2,10 +2,9 @@ package com.axiel7.anihyou.core.model.stats.wrapped
 
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
 import com.axiel7.anihyou.core.network.api.model.CountryOfOriginDto
-import com.axiel7.anihyou.core.network.fragment.FuzzyDate
+import com.axiel7.anihyou.core.network.api.model.toLocalDate
 import com.axiel7.anihyou.core.network.fragment.WrappedMediaListEntry
 import com.axiel7.anihyou.core.network.type.MediaType
-import java.time.LocalDate
 
 fun WrappedMediaListEntry.toWrappedEntry(): WrappedEntry? {
     val media = media ?: return null
@@ -45,16 +44,8 @@ fun WrappedMediaListEntry.toWrappedEntry(): WrappedEntry? {
         repeat = basic.repeat ?: 0,
         score = basic.score ?: 0.0,
         weightedScore = media.weightedScore,
-        startedAt = basic.startedAt?.fuzzyDate?.toDate(),
-        completedAt = basic.completedAt?.fuzzyDate?.toDate(),
+        startedAt = basic.startedAt?.fuzzyDate?.toLocalDate(),
+        completedAt = basic.completedAt?.fuzzyDate?.toLocalDate(),
         updatedAtEpoch = basic.updatedAt?.toLong() ?: 0L,
     )
-}
-
-private fun FuzzyDate.toDate(): LocalDate? {
-    val y = year ?: return null
-    val m = month ?: return null
-    val d = day ?: return null
-    val date: LocalDate = LocalDate.of(y, m, d)
-    return date
 }

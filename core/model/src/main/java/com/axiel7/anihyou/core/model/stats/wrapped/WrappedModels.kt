@@ -8,8 +8,10 @@ import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.MediaSeason
 import com.axiel7.anihyou.core.model.media.endMonth
 import com.axiel7.anihyou.core.model.media.startMonth
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlin.math.abs
 
 sealed interface WrappedPeriod {
@@ -38,8 +40,8 @@ sealed interface WrappedPeriod {
     }
 
     data class Year(val year: Int) : WrappedPeriod {
-        override val startDate get() = LocalDate.of(year, 1, 1)
-        override val endDate get() = LocalDate.of(year, 12, 31)
+        override val startDate: LocalDate get() = LocalDate.of(year, 1, 1)
+        override val endDate: LocalDate get() = LocalDate.of(year, 12, 31)
 
         fun label() = year.toString()
     }
@@ -87,8 +89,8 @@ data class WrappedEntry(
             completedAt?.let { return it }
             startedAt?.let { return it }
             if (updatedAtEpoch == 0L) return null
-            val instant: java.time.Instant = java.time.Instant.ofEpochSecond(updatedAtEpoch)
-            return instant.atZone(java.time.ZoneOffset.UTC).toLocalDate()
+            val instant: Instant = Instant.ofEpochSecond(updatedAtEpoch)
+            return instant.atZone(ZoneOffset.UTC).toLocalDate()
         }
 }
 
@@ -109,6 +111,7 @@ data class HottestTakesStat(
     val difference: Double,
 )
 
+//TODO: localized label
 enum class HotTakeTier(val label: String) {
     LUKEWARM("barely a take"),
     MILD("a mildly annoying take"),

@@ -4,7 +4,11 @@ import com.axiel7.anihyou.core.network.type.ScoreFormat
 
 object WrappedAlgorithm {
 
-    fun build(period: WrappedPeriod, allEntries: List<WrappedEntry>, scoreFormat: ScoreFormat = ScoreFormat.POINT_10): WrappedResult {
+    fun build(
+        period: WrappedPeriod,
+        allEntries: List<WrappedEntry>,
+        scoreFormat: ScoreFormat = ScoreFormat.POINT_10
+    ): WrappedResult {
         val entries = allEntries.filter { period.contains(it.watchDate) }
         val builder = WrappedResultBuilder(period)
 

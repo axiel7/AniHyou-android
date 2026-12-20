@@ -9,6 +9,7 @@ data class WrappedTitleDef(
     val minPercent: Int = 70,
 )
 
+//TODO: localize
 val defaultWrappedTitles = listOf(
     WrappedTitleDef(
         id = "trash_enjoyer",

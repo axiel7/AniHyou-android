@@ -1,5 +1,6 @@
 package com.axiel7.anihyou.core.model.stats.wrapped
 
+import com.axiel7.anihyou.core.model.maxValue
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.ScoreFormat
@@ -19,6 +20,7 @@ data class WrappedBadgeDef(
     val measure: (result: WrappedResult, entries: List<WrappedEntry>, scoreFormat: ScoreFormat) -> BadgeMeasure,
 )
 
+//TODO: localize
 val defaultWrappedBadges = listOf(
     WrappedBadgeDef(
         id = "truck_kun",
@@ -125,7 +127,7 @@ val defaultWrappedBadges = listOf(
             WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 90),
         ),
         measure = { r, _, scoreFormat ->
-            BadgeMeasure(((r.totals.meanScore / scoreFormat.maxRawScore()) * 100).toInt())
+            BadgeMeasure(((r.totals.meanScore / scoreFormat.maxValue()) * 100).toInt())
         }
     ),
     WrappedBadgeDef(
