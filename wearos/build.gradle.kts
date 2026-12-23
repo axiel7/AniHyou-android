@@ -15,6 +15,7 @@ val appPackageName = rootProject.extra["appPackageName"] as String
 android {
     namespace = "$appPackageName.wear"
     compileSdk = libs.versions.wear.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.wear.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = appPackageName
