@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -15,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiel7.anihyou.core.model.media.localized
+import com.axiel7.anihyou.core.model.user.CustomList
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.resources.R
 import com.axiel7.anihyou.core.ui.common.LocalNavActionManager
@@ -94,7 +97,7 @@ fun CustomListsContent(
         ) {
             MediaType.knownEntries.forEach { mediaType ->
                 var openDialog by remember { mutableStateOf(false) }
-                var selectedItem by remember { mutableStateOf<String?>(null) }
+                var selectedItem by remember { mutableStateOf<CustomList?>(null) }
 
                 PreferencesTitle(text = mediaType.localized())
 
@@ -114,7 +117,7 @@ fun CustomListsContent(
                 AddButton(onClick = { openDialog = true })
 
                 if (openDialog) {
-                    var newList by remember { mutableStateOf(selectedItem.orEmpty()) }
+                    var newList by remember { mutableStateOf(selectedItem?.name.orEmpty()) }
                     DialogWithTextInput(
                         title = mediaType.localized(),
                         label = stringResource(R.string.list_name),
@@ -145,11 +148,13 @@ fun CustomListsContent(
 
 @Composable
 private fun ListItem(
-    list: String,
+    list: CustomList,
     shape: Shape,
     onClickEdit: () -> Unit,
     onClickDelete: () -> Unit,
 ) {
+    var showConfirmDialog by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -164,7 +169,7 @@ private fun ListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = list,
+                text = list.name,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .weight(1f)
@@ -175,13 +180,38 @@ private fun ListItem(
                     contentDescription = stringResource(R.string.edit)
                 )
             }
-            IconButton(onClick = onClickDelete) {
+            IconButton(onClick = { showConfirmDialog = true }) {
                 Icon(
                     painter = painterResource(R.drawable.delete_24),
                     contentDescription = stringResource(R.string.delete)
                 )
             }
         }
+    }
+
+    if (showConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDialog = false },
+            title = { Text(stringResource(R.string.delete)) },
+            text = { Text(stringResource(R.string.delete_confirmation)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClickDelete()
+                        showConfirmDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showConfirmDialog = false }
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -209,10 +239,10 @@ private fun AddButton(
 @Composable
 private fun CustomListsViewPreview() {
     val animeLists = remember {
-        mutableStateListOf("AOTY", "Best SoL")
+        mutableStateListOf(CustomList("AOTY"), CustomList("Best SoL"))
     }
     val mangaLists = remember {
-        mutableStateListOf("MOTY", "Best Seinen")
+        mutableStateListOf(CustomList("MOTY"), CustomList("Best Seinen"))
     }
     AniHyouTheme {
         CustomListsContent(
