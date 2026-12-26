@@ -217,7 +217,7 @@ private fun ListItem(
             )
             if (isReordering) {
                 Icon(
-                    painter = painterResource(R.drawable.baseline_swap_vert_24),
+                    painter = painterResource(R.drawable.drag_handle),
                     contentDescription = stringResource(R.string.reorder),
                     modifier = Modifier.padding(12.dp),
                 )
