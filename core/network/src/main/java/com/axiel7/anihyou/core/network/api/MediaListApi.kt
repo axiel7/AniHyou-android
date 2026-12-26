@@ -23,6 +23,7 @@ import com.axiel7.anihyou.core.network.type.MediaSeason
 import com.axiel7.anihyou.core.network.type.MediaSort
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
+import com.axiel7.anihyou.core.network.UserWrappedMediaListQuery
 
 class MediaListApi(
     private val client: ApolloClient
@@ -37,6 +38,25 @@ class MediaListApi(
     ) = client
         .query(
             UserListCollectionQuery(
+                userId = Optional.present(userId),
+                type = Optional.present(mediaType),
+                sort = Optional.present(sort),
+                chunk = Optional.presentIfNotNull(chunk),
+                perChunk = Optional.presentIfNotNull(perChunk)
+            )
+        )
+        .fetchPolicy(if (fetchFromNetwork) FetchPolicy.NetworkFirst else FetchPolicy.CacheFirst)
+
+    fun userWrappedMediaList(
+        userId: Int,
+        mediaType: MediaType,
+        sort: List<MediaListSort>,
+        fetchFromNetwork: Boolean,
+        chunk: Int?,
+        perChunk: Int?
+    ) = client
+        .query(
+            UserWrappedMediaListQuery(
                 userId = Optional.present(userId),
                 type = Optional.present(mediaType),
                 sort = Optional.present(sort),

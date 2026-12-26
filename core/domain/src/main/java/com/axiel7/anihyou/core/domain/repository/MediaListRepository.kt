@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
+import com.axiel7.anihyou.core.model.stats.wrapped.toWrappedEntry
 
 class MediaListRepository (
     private val api: MediaListApi,
@@ -47,6 +48,24 @@ class MediaListRepository (
         .toFlow()
         .asPagedResult(page = { CommonPage("", chunk, it.MediaListCollection?.hasNextChunk) }) {
             it.MediaListCollection?.lists.orEmpty()
+        }
+
+    fun getWrappedMediaList(
+        userId: Int,
+        mediaType: MediaType,
+        sort: List<MediaListSort> = listOf(MediaListSort.UPDATED_TIME_DESC),
+        fetchFromNetwork: Boolean = true,
+        chunk: Int?,
+        perChunk: Int,
+    ) = api
+        .userWrappedMediaList(userId, mediaType, sort, fetchFromNetwork, chunk, perChunk)
+        .toFlow()
+        .asPagedResult(page = { CommonPage("", chunk, it.MediaListCollection?.hasNextChunk) }) { data ->
+            data.MediaListCollection?.lists.orEmpty()
+                .filterNotNull()
+                .filterNot { it.isCustomList == true }
+                .flatMap { list -> list.entries.orEmpty().filterNotNull() }
+                .mapNotNull { it.wrappedMediaListEntry.toWrappedEntry() }
         }
 
     fun getUserMediaList(

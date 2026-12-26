@@ -55,7 +55,7 @@ fun ScoreFormat.maxValue() = when (this) {
     ScoreFormat.POINT_10 -> 10.0
     ScoreFormat.POINT_5 -> 5.0
     ScoreFormat.POINT_3 -> 3.0
-    ScoreFormat.UNKNOWN__ -> 0.0
+    ScoreFormat.UNKNOWN__ -> 10.0
 }
 
 fun ScoreFormat.canUseAdvancedScoring() = when (this) {
