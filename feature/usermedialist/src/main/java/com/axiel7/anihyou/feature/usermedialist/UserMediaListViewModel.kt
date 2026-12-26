@@ -273,6 +273,10 @@ class UserMediaListViewModel(
         }
     }
 
+    override fun setShowAdult(value: Boolean?) {
+        mutableUiState.update { it.copy(showAdult = value, clearedFilters = value == null) }
+    }
+
     override fun toggleScoreDialog(open: Boolean) {
         mutableUiState.update { it.copy(openSetScoreDialog = open) }
     }
@@ -289,6 +293,7 @@ class UserMediaListViewModel(
                         && tagMatch(entry)
                         && episodesChaptersMatch(entry)
                         && volumesDurationMatch(entry)
+                        && adultMatch(entry)
             }
             if (filteredList.isNotEmpty()) {
                 mutableUiState.update {
@@ -360,6 +365,7 @@ class UserMediaListViewModel(
                 genresAndTagsForSearch = GenresAndTagsForSearch(),
                 episodesChaptersRange = null,
                 durationVolumesRange = null,
+                showAdult = null,
                 clearedFilters = true,
             )
         }
@@ -437,6 +443,11 @@ class UserMediaListViewModel(
             }
         } ?: true
 
+    private fun UserMediaListUiState.adultMatch(entry: CommonMediaListEntry) =
+        showAdult?.let { showAdult ->
+            (entry.media?.basicMediaDetails?.isAdult ?: false) == showAdult
+        } ?: true
+
     private fun UserMediaListUiState.applyPartition() {
         if (separateNovelsAndManga && mediaType == MediaType.MANGA) {
             val (novels, manga) = entries.partition { it.media?.format == MediaFormat.NOVEL }
@@ -465,7 +476,7 @@ class UserMediaListViewModel(
                 uiState.lists.values.flatten().distinctBy { it.mediaId }
             }
 
-            if (uiState.filterCount > 0 || isQueryNotBlank) {
+            if (uiState.filterCount > 0 || uiState.showAdult != null || isQueryNotBlank) {
                 if (uiState.isFuzzySearchEnabled) {
                     val queryTokens = if (isQueryNotBlank) {
                         queryText.split(whiteSpaceRegex).filter { it.isNotEmpty() }
@@ -480,6 +491,7 @@ class UserMediaListViewModel(
                                 && uiState.tagMatch(entry)
                                 && uiState.episodesChaptersMatch(entry)
                                 && uiState.volumesDurationMatch(entry)
+                                && uiState.adultMatch(entry)
 
                         if (!matchesFilters) return@mapNotNull null
 
@@ -516,6 +528,7 @@ class UserMediaListViewModel(
                                 && uiState.tagMatch(entry)
                                 && uiState.episodesChaptersMatch(entry)
                                 && uiState.volumesDurationMatch(entry)
+                                && uiState.adultMatch(entry)
 
                         if (!matchesFilters) return@filter false
 
@@ -579,6 +592,7 @@ class UserMediaListViewModel(
             .filter {
                 it.query.isNotEmpty()
                         || it.filterCount > 0
+                        || it.showAdult != null
                         || it.clearedFilters
             }
             .distinctUntilChanged { old, new ->
@@ -590,6 +604,7 @@ class UserMediaListViewModel(
                         && old.genresAndTagsForSearch == new.genresAndTagsForSearch
                         && old.episodesChaptersRange == new.episodesChaptersRange
                         && old.durationVolumesRange == new.durationVolumesRange
+                        && old.showAdult == new.showAdult
                         && old.clearedFilters == new.clearedFilters
             }
             .debounce { uiState ->

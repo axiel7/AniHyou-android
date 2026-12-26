@@ -70,15 +70,24 @@ fun TriFilterChip(
     onValueChanged: (Boolean?) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    reversed: Boolean = false,
 ) {
     FilterChip(
         selected = value != null,
         onClick = {
             onValueChanged(
-                when (value) {
-                    null -> true
-                    true -> false
-                    false -> null
+                if (reversed) {
+                    when (value) {
+                        null -> false
+                        false -> true
+                        true -> null
+                    }
+                } else {
+                    when (value) {
+                        null -> true
+                        true -> false
+                        false -> null
+                    }
                 }
             )
         },
