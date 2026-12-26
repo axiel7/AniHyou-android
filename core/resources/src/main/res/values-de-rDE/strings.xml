@@ -672,7 +672,6 @@
         <item quantity="one">Folge %1$d von %2$s wurde ausgestrahlt.</item>
         <item quantity="other">Folge %1$d von %2$s wurde ausgestrahlt.</item>
     </plurals>
-    <string name="notification_start_episode_aired">Die Ausstrahlung von %1$s hat begonnen.</string>
     <string name="notification_end_episode_aired">Die Ausstrahlung von %1$s wurde beendet.</string>
     <string name="notification_activity_liked">%s gefällt deine Aktivität.</string>
     <string name="notification_activity_reply_liked">%s gefällt deine Antwort auf eine Aktivität.</string>
