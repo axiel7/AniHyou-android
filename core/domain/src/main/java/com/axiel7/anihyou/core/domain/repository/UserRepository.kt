@@ -83,6 +83,16 @@ class UserRepository(
         }
     )
 
+    suspend fun deleteCustomList(
+        customList: String,
+        mediaType: MediaType,
+    ) = api
+        .deleteCustomListMutation(customList, mediaType)
+        .execute()
+        .asDataResult {
+            it.DeleteCustomList?.deleted == true
+        }
+
     fun getMyUserInfo(fetchFromNetwork: Boolean = false) = api
         .viewerUserInfoQuery()
         .fetchPolicy(if (fetchFromNetwork) FetchPolicy.NetworkFirst else FetchPolicy.CacheFirst)

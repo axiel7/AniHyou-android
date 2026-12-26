@@ -2,6 +2,7 @@ package com.axiel7.anihyou.core.network.api
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.axiel7.anihyou.core.network.DeleteCustomListMutation
 import com.axiel7.anihyou.core.network.FollowersQuery
 import com.axiel7.anihyou.core.network.FollowingsQuery
 import com.axiel7.anihyou.core.network.SearchUserQuery
@@ -24,6 +25,7 @@ import com.axiel7.anihyou.core.network.ViewerSettingsQuery
 import com.axiel7.anihyou.core.network.ViewerUserInfoQuery
 import com.axiel7.anihyou.core.network.type.ActivitySort
 import com.axiel7.anihyou.core.network.type.MediaListOptionsInput
+import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
 import com.axiel7.anihyou.core.network.type.UserStaffNameLanguage
 import com.axiel7.anihyou.core.network.type.UserStatisticsSort
@@ -67,6 +69,17 @@ class UserApi (
                 airingNotifications = Optional.presentIfNotNull(airingNotifications),
                 animeListOptions = Optional.presentIfNotNull(animeListOptions),
                 mangaListOptions = Optional.presentIfNotNull(mangaListOptions),
+            )
+        )
+
+    fun deleteCustomListMutation(
+        customList: String,
+        mediaType: MediaType,
+    ) = client
+        .mutation(
+            DeleteCustomListMutation(
+                customList = Optional.presentIfNotNull(customList),
+                type = Optional.presentIfNotNull(mediaType),
             )
         )
 
