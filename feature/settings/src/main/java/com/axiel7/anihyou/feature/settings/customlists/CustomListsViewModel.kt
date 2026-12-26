@@ -1,5 +1,6 @@
 package com.axiel7.anihyou.feature.settings.customlists
 
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.viewModelScope
 import com.axiel7.anihyou.core.base.DataResult
 import com.axiel7.anihyou.core.common.viewmodel.UiStateViewModel
@@ -19,6 +20,9 @@ class CustomListsViewModel(
 ) : UiStateViewModel<CustomListsUiState>(), CustomListsEvent {
 
     override val initialState = CustomListsUiState()
+
+    private var preReorderAnimeLists: List<CustomList>? = null
+    private var preReorderMangaLists: List<CustomList>? = null
 
     override fun onListAdded(list: String, mediaType: MediaType) {
         mutableUiState.value.run {
@@ -88,6 +92,43 @@ class CustomListsViewModel(
         }
     }
 
+    override fun onToggleReorder() {
+        if (uiState.value.isReordering) {
+            preReorderAnimeLists?.let { saved ->
+                mutableUiState.value.animeLists.apply {
+                    clear()
+                    addAll(saved)
+                }
+            }
+            preReorderMangaLists?.let { saved ->
+                mutableUiState.value.mangaLists.apply {
+                    clear()
+                    addAll(saved)
+                }
+            }
+            preReorderAnimeLists = null
+            preReorderMangaLists = null
+        } else {
+            preReorderAnimeLists = mutableUiState.value.animeLists.toList()
+            preReorderMangaLists = mutableUiState.value.mangaLists.toList()
+        }
+        mutableUiState.update { it.copy(isReordering = !uiState.value.isReordering) }
+    }
+
+    override fun onMove(mediaType: MediaType, from: Int, to: Int) {
+        fun SnapshotStateList<*>.updateOrder() {
+            add(to, removeAt(from))
+        }
+
+        with(uiState.value) {
+            when (mediaType) {
+                MediaType.ANIME -> animeLists.updateOrder()
+                MediaType.MANGA -> mangaLists.updateOrder()
+                else -> {}
+            }
+        }
+    }
+
     override fun updateCustomLists() {
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true) }
@@ -118,6 +159,9 @@ class CustomListsViewModel(
                         clear()
                         addAll(savedManga.map { CustomList(list = it) })
                     }
+                    preReorderAnimeLists = null
+                    preReorderMangaLists = null
+                    mutableUiState.update { it.copy(isReordering = false) }
                 } else {
                     mutableUiState.update { result.toUiState() }
                 }

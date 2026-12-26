@@ -11,6 +11,7 @@ import com.axiel7.anihyou.core.model.user.CustomList
 data class CustomListsUiState(
     val animeLists: SnapshotStateList<CustomList> = mutableStateListOf(),
     val mangaLists: SnapshotStateList<CustomList> = mutableStateListOf(),
+    val isReordering: Boolean = false,
     override val isLoading: Boolean = false,
     override val error: String? = null,
 ): UiState() {
