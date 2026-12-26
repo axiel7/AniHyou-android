@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.collections.filterNotNull
+import kotlin.collections.orEmpty
 import kotlin.run
 
 class CustomListsViewModel(
@@ -59,9 +61,22 @@ class CustomListsViewModel(
             ).let { result ->
                 // check if request is successful and actually deleted the list
                 if (result is DataResult.Success && result.data) {
-                    mutableUiState.value.run {
-                        removeFromList(list, mediaType)
+                    removeFromList(list, mediaType)
+
+                    when (mediaType) {
+                        MediaType.ANIME -> {
+                            defaultPreferencesRepository.saveAnimeCustomLists(
+                                mutableUiState.value.animeLists.map { it.name }
+                            )
+                        }
+                        MediaType.MANGA -> {
+                            defaultPreferencesRepository.saveMangaCustomLists(
+                                mutableUiState.value.mangaLists.map { it.name }
+                            )
+                        }
+                        MediaType.UNKNOWN__ -> {}
                     }
+
                     mutableUiState.update { it.copy(isLoading = false) }
                 } else {
                     mutableUiState.update { result.toUiState() }
@@ -74,20 +89,20 @@ class CustomListsViewModel(
         mutableUiState.value.run {
             if (mediaType == MediaType.ANIME) {
                 val index = animeLists.indexOf(prev)
-                if (index != -1) animeLists[index] = CustomList(
-                    list = animeLists[index].list,
-                    localOnly = animeLists[index].localOnly,
-                    changedLocally = true,
-                    localName = new,
-                )
+                if (index != -1) {
+                    animeLists[index] = animeLists[index].copy(
+                        changedLocally = true,
+                        localName = new,
+                    )
+                }
             } else if (mediaType == MediaType.MANGA) {
                 val index = mangaLists.indexOf(prev)
-                if (index != -1) mangaLists[index] = CustomList(
-                    list = mangaLists[index].list,
-                    localOnly = mangaLists[index].localOnly,
-                    changedLocally = true,
-                    localName = new,
-                )
+                if (index != -1) {
+                    mangaLists[index] = mangaLists[index].copy(
+                        changedLocally = true,
+                        localName = new,
+                    )
+                }
             }
         }
     }
@@ -133,12 +148,8 @@ class CustomListsViewModel(
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true) }
 
-            val animeList = mutableUiState.value.animeLists.map {
-                it.name
-            }
-            val mangaList = mutableUiState.value.mangaLists.map {
-                it.name
-            }
+            val animeList = mutableUiState.value.animeLists.map { it.name }
+            val mangaList = mutableUiState.value.mangaLists.map { it.name }
 
             userRepository.updateCustomLists(
                 animeList = animeList,
@@ -151,13 +162,15 @@ class CustomListsViewModel(
                     defaultPreferencesRepository.saveAnimeCustomLists(savedAnime)
                     defaultPreferencesRepository.saveMangaCustomLists(savedManga)
 
-                    mutableUiState.value.animeLists.apply {
-                        clear()
-                        addAll(savedAnime.map { CustomList(list = it) })
-                    }
-                    mutableUiState.value.mangaLists.apply {
-                        clear()
-                        addAll(savedManga.map { CustomList(list = it) })
+                    mutableUiState.value.run {
+                        animeLists.apply {
+                            clear()
+                            addAll(savedAnime.map { CustomList(list = it) })
+                        }
+                        mangaLists.apply {
+                            clear()
+                            addAll(savedManga.map { CustomList(list = it) })
+                        }
                     }
                     preReorderAnimeLists = null
                     preReorderMangaLists = null

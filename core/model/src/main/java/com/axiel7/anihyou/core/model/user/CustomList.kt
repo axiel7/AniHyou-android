@@ -1,5 +1,8 @@
 package com.axiel7.anihyou.core.model.user
 
+import androidx.compose.runtime.Stable
+
+@Stable
 data class CustomList(
     val list: String?, // name from the api
     val changedLocally: Boolean = false, // locally changed and stores into localName
