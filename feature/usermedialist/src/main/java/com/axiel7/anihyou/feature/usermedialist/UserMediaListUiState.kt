@@ -47,6 +47,7 @@ data class UserMediaListUiState(
     val genresAndTagsForSearch: GenresAndTagsForSearch = GenresAndTagsForSearch(),
     val episodesChaptersRange: IntRange? = null,
     val durationVolumesRange: IntRange? = null,
+    val showAdult: Boolean? = null,
     val query: String = "",
     val isFuzzySearchEnabled: Boolean = false,
     val isSearchSortModified: Boolean = false,
@@ -68,7 +69,14 @@ data class UserMediaListUiState(
 ) : UiState() {
     override fun setError(value: String?) = copy(error = value)
     override fun setLoading(value: Boolean) = copy(isLoading = value)
-    val filterCount =
-        listOf(mediaFormat, mediaStatus, country, year, episodesChaptersRange, durationVolumesRange)
-            .count { it != null } + genresAndTagsForSearch.totalSize
+
+    // we don't count `showAdult` here bc we want to treat it as a "hidden" filter
+    val filterCount = listOfNotNull(
+        mediaFormat,
+        mediaStatus,
+        country,
+        year,
+        episodesChaptersRange,
+        durationVolumesRange,
+    ).size + genresAndTagsForSearch.totalSize
 }
