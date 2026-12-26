@@ -85,6 +85,7 @@ import com.axiel7.anihyou.core.ui.composables.chip.MediaSearchDurationVolumesChi
 import com.axiel7.anihyou.core.ui.composables.chip.MediaSearchEpisodesChaptersChip
 import com.axiel7.anihyou.core.ui.composables.common.ErrorDialogHandler
 import com.axiel7.anihyou.core.ui.composables.common.ErrorTextButton
+import com.axiel7.anihyou.core.ui.composables.common.TriFilterChip
 import com.axiel7.anihyou.core.ui.composables.common.singleClick
 import com.axiel7.anihyou.core.ui.composables.list.rememberIsScrollingUp
 import com.axiel7.anihyou.core.ui.theme.AniHyouTheme
@@ -422,6 +423,19 @@ private fun FilterBlock(
                         setDurationVolumes = { event?.setDurationVolumes(it) },
                     )
                 }
+
+                AnimatedVisibility(
+                    visible = isSearchFocused,
+                    enter = if (uiState.filterCount > 0) chipEnter else chipEnterV,
+                    exit = if (uiState.filterCount > 0) chipExit else chipExitV,
+                ) {
+                    TriFilterChip(
+                        text = stringResource(R.string.is_adult),
+                        value = uiState.showAdult,
+                        onValueChanged = { event?.setShowAdult(it) },
+                        reversed = true,
+                    )
+                }
             }
         }
 
@@ -466,7 +480,7 @@ private fun FilterBlock(
         }
 
         AnimatedVisibility(
-            visible = uiState.filterCount > 0,
+            visible = uiState.filterCount > 0 || (isSearchFocused && uiState.showAdult != null),
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {

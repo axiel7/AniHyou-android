@@ -47,6 +47,7 @@ data class UserMediaListUiState(
     val genresAndTagsForSearch: GenresAndTagsForSearch = GenresAndTagsForSearch(),
     val episodesChaptersRange: IntRange? = null,
     val durationVolumesRange: IntRange? = null,
+    val showAdult: Boolean? = null,
     val query: String = "",
     val isFuzzySearchEnabled: Boolean = false,
     val isSearchSortModified: Boolean = false,

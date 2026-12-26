@@ -40,6 +40,8 @@ interface UserMediaListEvent : UiEvent {
 
     fun setScore(score: Double?)
 
+    fun setShowAdult(value: Boolean?)
+
     fun toggleScoreDialog(open: Boolean)
 
     fun resetPrioritizeSearchMatches()
