@@ -10,5 +10,7 @@ interface CustomListsEvent : UiEvent {
     fun onListAdded(list: String, mediaType: MediaType)
     fun onListRemoved(list: CustomList, mediaType: MediaType)
     fun onListEdited(prev: CustomList, new: String, mediaType: MediaType)
+    fun onToggleReorder()
+    fun onMove(mediaType: MediaType, from: Int, to: Int)
     fun updateCustomLists()
 }
