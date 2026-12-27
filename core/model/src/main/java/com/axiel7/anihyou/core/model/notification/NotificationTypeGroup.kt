@@ -36,7 +36,9 @@ enum class NotificationTypeGroup(val values: Array<NotificationType>?) : Localiz
     ),
     FOLLOWS(
         arrayOf(
-            NotificationType.FOLLOWING
+            NotificationType.FOLLOWING,
+            NotificationType.FOLLOW_REQUEST,
+            NotificationType.FOLLOW_REQUEST_ACCEPTED
         )
     ),
     MEDIA(

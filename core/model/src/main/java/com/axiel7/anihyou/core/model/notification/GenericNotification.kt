@@ -16,6 +16,8 @@ data class GenericNotification(
     val createdAt: Int?,
     val isUnread: Boolean = false,
     val isAdultMedia: Boolean = false,
+    val isFollowRequestPending: Boolean = false,
+    val note: String? = null, // note for the following request
 ) {
     val isMedia
         get() = when (type) {
@@ -64,6 +66,32 @@ data class GenericNotification(
                     )
                 }
                 aniListNotification.onFollowingNotification?.let { noti ->
+                    tempList.add(
+                        GenericNotification(
+                            id = noti.id,
+                            text = "${noti.user?.name}${noti.context}",
+                            imageUrl = noti.user?.avatar?.medium,
+                            contentId = noti.userId,
+                            type = noti.type,
+                            createdAt = noti.createdAt,
+                        )
+                    )
+                }
+                aniListNotification.onFollowRequestNotification?.let { noti ->
+                    tempList.add(
+                        GenericNotification(
+                            id = noti.id,
+                            text = "${noti.user?.name}${noti.context}",
+                            imageUrl = noti.user?.avatar?.medium,
+                            contentId = noti.userId,
+                            type = noti.type,
+                            createdAt = noti.createdAt,
+                            isFollowRequestPending = noti.pending == true,
+                            note = noti.note,
+                        )
+                    )
+                }
+                aniListNotification.onFollowRequestAcceptedNotification?.let { noti ->
                     tempList.add(
                         GenericNotification(
                             id = noti.id,
@@ -321,6 +349,8 @@ data class GenericNotification(
         private val activityMessageRegex = "(.+) sent you a message\\.".toRegex()
         private val activityMentionRegex = "(.+) mentioned you in their activity\\.".toRegex()
         private val followingRegex = "(.+) started following you\\.".toRegex()
+        private val followingRequestRegex = "(.+) requested to follow you\\.".toRegex()
+        private val followingRequestAcceptRegex = "(.+) accepted your follow request\\.".toRegex()
         private val mediaAddedRegex = "(.+) was recently added to the site\\.".toRegex()
         private val mediaChangedRegex = "(.+) received site data changes".toRegex()
         private val mediaDeletedRegex = "(.+) was deleted from the site".toRegex()
@@ -394,6 +424,18 @@ data class GenericNotification(
             NotificationType.FOLLOWING -> {
                 followingRegex.find(text)?.let {
                     resources.getString(R.string.notification_following, it.groupValues[1])
+                } ?: text
+            }
+
+            NotificationType.FOLLOW_REQUEST -> {
+                followingRequestRegex.find(text)?.let {
+                    resources.getString(R.string.notification_following_request, it.groupValues[1] )
+                } ?: text
+            }
+
+            NotificationType.FOLLOW_REQUEST_ACCEPTED -> {
+                followingRequestAcceptRegex.find(text)?.let {
+                    resources.getString(R.string.notification_following_request_accept, it.groupValues[1] )
                 } ?: text
             }
 

@@ -32,6 +32,35 @@ query Notifications($page: Int, $perPage: Int, $typeIn: [NotificationType], $res
                 type
                 createdAt
             }
+            ...on FollowRequestAcceptedNotification {
+                id
+                context
+                userId # the userId who accepted the request
+                user {
+                    id
+                    name
+                    avatar {
+                        medium
+                    }
+                }
+                type
+                createdAt
+            }
+            ...on FollowRequestNotification {
+                id
+                context
+                note
+                pending
+                userId # the id from whom it was send
+                user {
+                    name
+                    avatar {
+                        medium
+                    }
+                }
+                type
+                createdAt
+            }
             ... on ActivityMessageNotification {
                 id
                 context
