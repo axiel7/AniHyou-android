@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButtons
 import com.axiel7.anihyou.core.ui.composables.activity.ACTIVITY_IMAGE_WIDTH
 import com.axiel7.anihyou.core.ui.composables.common.TimestampText
 import com.axiel7.anihyou.core.ui.composables.defaultPlaceholder
@@ -35,8 +36,13 @@ fun NotificationItem(
     imageUrl: String?,
     timestamp: Long? = null,
     isUnread: Boolean,
+    isFollowRequest: Boolean = false,
+    isFollowRequestPending: Boolean = false,
+    followRequestButtonsEnabled: Boolean = true,
     onClick: () -> Unit,
     onClickImage: () -> Unit = {},
+    onAcceptFollowRequest: () -> Unit = {},
+    onDeclineFollowRequest: () -> Unit = {},
 ) {
     val background = if (isUnread) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
     Surface(
@@ -72,6 +78,14 @@ fun NotificationItem(
                         timestamp = time,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                if (isFollowRequest && isFollowRequestPending) {
+                    AcceptDeclineButtons(
+                        onAccept = onAcceptFollowRequest,
+                        onDecline = onDeclineFollowRequest,
+                        modifier = Modifier.padding(top = 8.dp),
+                        enabled = followRequestButtonsEnabled,
                     )
                 }
             }

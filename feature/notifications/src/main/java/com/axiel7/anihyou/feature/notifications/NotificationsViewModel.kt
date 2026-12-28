@@ -1,6 +1,7 @@
 package com.axiel7.anihyou.feature.notifications
 
 import androidx.lifecycle.viewModelScope
+import com.axiel7.anihyou.core.base.DataResult
 import com.axiel7.anihyou.core.base.PagedResult
 import com.axiel7.anihyou.core.base.extensions.indexOfFirstOrNull
 import com.axiel7.anihyou.core.common.viewmodel.PagedUiStateViewModel
@@ -17,13 +18,14 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationsViewModel(
     @InjectedParam arguments: Route.Notifications,
     notificationRepository: NotificationRepository,
-    userRepository: UserRepository,
+    private val userRepository: UserRepository,
 ) : PagedUiStateViewModel<NotificationsUiState>(), NotificationsEvent {
 
     override val initialState = NotificationsUiState()
@@ -40,6 +42,63 @@ class NotificationsViewModel(
         mutableUiState.value.run {
             notifications.indexOfFirstOrNull { it.id == notification.id }?.let { index ->
                 notifications[index] = notifications[index].copy(isUnread = false)
+            }
+        }
+    }
+
+    override fun acceptFollowRequest(notification: GenericNotification) {
+        // check if response is not already sent
+        if (notification.id in mutableUiState.value.respondingFollowingRequests) return
+
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id)
+            }
+
+            userRepository.approveFollowRequest(notification.contentId).let { result ->
+                if (result is DataResult.Success) {
+                    mutableUiState.value.notifications
+                        .indexOfFirstOrNull { it.id == notification.id }
+                        ?.let { index ->
+                            mutableUiState.value.notifications[index] =
+                                mutableUiState.value.notifications[index]
+                                    .copy(isFollowRequestPending = false)
+                        }
+                } else {
+                    mutableUiState.update { result.toUiState() }
+                }
+            }
+
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests - notification.id)
+            }
+        }
+    }
+
+    override fun declineFollowRequest(notification: GenericNotification) {
+        // check if response is not already sent
+        if (notification.id in mutableUiState.value.respondingFollowingRequests) return
+
+        viewModelScope.launch {
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id)
+            }
+
+            userRepository.declineFollowRequest(notification.contentId).let { result ->
+                if (result is DataResult.Success) {
+                    mutableUiState.value.notifications
+                        .indexOfFirstOrNull { it.id == notification.id }
+                        ?.let { index ->
+                            mutableUiState.value.notifications[index] =
+                                mutableUiState.value.notifications[index]
+                                    .copy(isFollowRequestPending = false)
+                        }
+                } else {
+                    mutableUiState.update { result.toUiState() }
+                }
+            }
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests - notification.id)
             }
         }
     }

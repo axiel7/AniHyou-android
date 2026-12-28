@@ -2,6 +2,9 @@ package com.axiel7.anihyou.core.network.api
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.axiel7.anihyou.core.network.ApproveFollowRequestMutation
+import com.axiel7.anihyou.core.network.CancelFollowRequestMutation
+import com.axiel7.anihyou.core.network.DeclineFollowRequestMutation
 import com.axiel7.anihyou.core.network.DeleteCustomListMutation
 import com.axiel7.anihyou.core.network.FollowersQuery
 import com.axiel7.anihyou.core.network.FollowingsQuery
@@ -96,9 +99,31 @@ class UserApi (
             )
         )
 
-    fun toggleFollowMutation(userId: Int) = client
+    fun toggleFollowMutation(userId: Int, note: String? = null) = client
         .mutation(
             ToggleFollowMutation(
+                userId = Optional.present(userId),
+                note = Optional.presentIfNotNull(note)
+            )
+        )
+
+    fun approveFollowRequestMutation(userId: Int) = client
+        .mutation(
+            ApproveFollowRequestMutation(
+                userId = Optional.present(userId)
+            )
+        )
+
+    fun declineFollowRequestMutation(userId: Int) = client
+        .mutation(
+            DeclineFollowRequestMutation(
+                userId = Optional.present(userId)
+            )
+        )
+
+    fun cancelFollowRequestMutation(userId: Int) = client
+        .mutation(
+            CancelFollowRequestMutation(
                 userId = Optional.present(userId)
             )
         )

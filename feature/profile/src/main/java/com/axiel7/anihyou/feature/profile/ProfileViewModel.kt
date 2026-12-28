@@ -85,21 +85,55 @@ class ProfileViewModel(
         }
     }
 
-    override fun toggleFollow() {
+    override fun toggleFollow(note: String?) {
         uiState.value.userInfo?.id?.let { userId ->
             viewModelScope.launch {
-                userRepository.toggleFollow(userId).let { result ->
+                userRepository.toggleFollow(
+                    userId = userId,
+                    note = note?.takeIf { it.isNotBlank() }
+                ).let { result ->
                     mutableUiState.update {
-                        it.copy(
-                            userInfo = it.userInfo?.copy(
-                                isFollowing = (result as? DataResult.Success)?.data?.isFollowing
-                            ),
-                            error = (result as? DataResult.Error)?.message
-                        )
+                        if (result is DataResult.Success) {
+                            it.copy(
+                                userInfo = it.userInfo?.copy(
+                                    isFollowing = result.data?.isFollowing,
+                                    isFollowRequested = result.data?.isFollowRequested,
+                                ),
+                                error = null,
+                            )
+                        } else {
+                            result.toUiState()
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun cancelRequest() {
+        uiState.value.userInfo?.id?.let { userId ->
+            viewModelScope.launch {
+                userRepository.cancelFollowRequest(userId).let { result ->
+                    mutableUiState.update {
+                        if (result is DataResult.Success) {
+                            it.copy(
+                                userInfo = it.userInfo?.copy(
+                                    isFollowing = result.data?.isFollowing,
+                                    isFollowRequested = result.data?.isFollowRequested,
+                                ),
+                                error = null,
+                            )
+                        } else {
+                            result.toUiState()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun clearNote() {
+        mutableUiState.update { it.copy(note = null) }
     }
 
     override fun toggleLikeActivity(id: Int, type: ActivityType) {
@@ -161,6 +195,10 @@ class ProfileViewModel(
                 hasNextPage = true
             )
         }
+    }
+
+    override fun onNoteEdited(value: String) {
+        mutableUiState.update { it.copy(note = value) }
     }
 
     init {

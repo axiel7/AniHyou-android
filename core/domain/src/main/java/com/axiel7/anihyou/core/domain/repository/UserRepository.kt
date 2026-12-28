@@ -113,12 +113,34 @@ class UserRepository(
             it.User?.userInfo
         }
 
-    suspend fun toggleFollow(userId: Int) = api
-        .toggleFollowMutation(userId)
+    suspend fun toggleFollow(userId: Int, note: String? = null) = api
+        .toggleFollowMutation(userId, note)
         .execute()
         .also { _lastFollowed.emit(it.data?.ToggleFollow?.userFollow) }
         .asDataResult {
             it.ToggleFollow?.userFollow
+        }
+
+    suspend fun approveFollowRequest(userId: Int) = api
+        .approveFollowRequestMutation(userId)
+        .execute()
+        .asDataResult {
+            it.ApproveFollowRequest?.id
+        }
+
+    suspend fun declineFollowRequest(userId: Int) = api
+        .declineFollowRequestMutation(userId)
+        .execute()
+        .asDataResult {
+            it.DeclineFollowRequest?.id
+        }
+
+    suspend fun cancelFollowRequest(userId: Int) = api
+        .cancelFollowRequestMutation(userId)
+        .execute()
+        .also { _lastFollowed.emit(it.data?.CancelFollowRequest?.userFollow) }
+        .asDataResult {
+            it.CancelFollowRequest?.userFollow
         }
 
     fun getUserActivity(

@@ -2,6 +2,7 @@ package com.axiel7.anihyou.feature.notifications
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -13,8 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -23,6 +27,9 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -34,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.axiel7.anihyou.core.model.notification.GenericNotification
 import com.axiel7.anihyou.core.model.notification.GenericNotification.Companion.localizedText
 import com.axiel7.anihyou.core.model.notification.NotificationTypeGroup
 import com.axiel7.anihyou.core.network.type.NotificationType
@@ -41,6 +49,7 @@ import com.axiel7.anihyou.core.resources.R
 import com.axiel7.anihyou.core.ui.common.LocalBlurAdult
 import com.axiel7.anihyou.core.ui.common.LocalNavActionManager
 import com.axiel7.anihyou.core.ui.common.navigation.Route
+import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButtons
 import com.axiel7.anihyou.core.ui.composables.DefaultScaffoldWithMediumTopAppBar
 import com.axiel7.anihyou.core.ui.composables.common.BackIconButton
 import com.axiel7.anihyou.core.ui.composables.common.ErrorDialogHandler
@@ -86,8 +95,43 @@ private fun NotificationsContent(
         listState.OnBottomReached(buffer = 3, onLoadMore = { event?.onLoadMore() })
     }
     val pullRefreshState = rememberPullToRefreshState()
+    var selectedFollowRequest by remember { mutableStateOf<GenericNotification?>(null) }
 
     ErrorDialogHandler(uiState, onDismiss = { event?.onErrorDisplayed() })
+
+    selectedFollowRequest?.let { notification ->
+        AlertDialog(
+            onDismissRequest = { selectedFollowRequest = null },
+            title = {
+                Text(
+                    text = notification.localizedText(LocalResources.current)
+                        ?: notification.text
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    Text(text = notification.note.orEmpty())
+                }
+            },
+            confirmButton = {
+                if (notification.isFollowRequestPending) {
+                    AcceptDeclineButtons(
+                        onAccept = {
+                            event?.acceptFollowRequest(notification)
+                            selectedFollowRequest = null
+                        },
+                        onDecline = {
+                            event?.declineFollowRequest(notification)
+                            selectedFollowRequest = null
+                        },
+                        enabled = notification.id !in uiState.respondingFollowingRequests,
+                    )
+                }
+            }
+        )
+    }
 
     LaunchedEffect(context) {
         NotificationManagerCompat.from(context).cancelAll()
@@ -164,6 +208,11 @@ private fun NotificationsContent(
                         imageUrl = item.imageUrl,
                         timestamp = item.createdAt?.toLong(),
                         isUnread = item.isUnread,
+                        isFollowRequest = item.type == NotificationType.FOLLOW_REQUEST,
+                        isFollowRequestPending = item.isFollowRequestPending,
+                        followRequestButtonsEnabled = item.id !in uiState.respondingFollowingRequests,
+                        onAcceptFollowRequest = { event?.acceptFollowRequest(item) },
+                        onDeclineFollowRequest = { event?.declineFollowRequest(item) },
                         onClick = {
                             if (item.isUnread) event?.onRead(item)
                             when (item.type) {
@@ -190,6 +239,11 @@ private fun NotificationsContent(
                                 NotificationType.ACTIVITY_REPLY_SUBSCRIBED ->
                                     navActionManager.toActivityDetails(item.contentId)
 
+                                NotificationType.FOLLOW_REQUEST ->
+                                    if (!item.note.isNullOrBlank()) selectedFollowRequest = item
+                                    // else navActionManager.toUserDetails(item.contentId) // maybe fall back to this
+
+                                NotificationType.FOLLOW_REQUEST_ACCEPTED,
                                 NotificationType.FOLLOWING ->
                                     navActionManager.toUserDetails(item.contentId)
 
@@ -204,6 +258,8 @@ private fun NotificationsContent(
                         },
                         onClickImage = {
                             when (item.type) {
+                                NotificationType.FOLLOW_REQUEST,
+                                NotificationType.FOLLOW_REQUEST_ACCEPTED,
                                 NotificationType.FOLLOWING ->
                                     navActionManager.toUserDetails(item.contentId)
 

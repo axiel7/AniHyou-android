@@ -1,0 +1,5 @@
+mutation ApproveFollowRequest($userId: Int) {
+    ApproveFollowRequest(userId: $userId) {
+        id
+    }
+}

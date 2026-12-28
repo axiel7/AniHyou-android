@@ -7,9 +7,12 @@ import com.axiel7.anihyou.core.network.type.ActivityType
 
 @Immutable
 interface ProfileEvent : UiEvent, PagedEvent {
-    fun toggleFollow()
+    fun toggleFollow(note: String? = null)
+    fun cancelRequest()
+    fun clearNote()
     fun toggleLikeActivity(id: Int, type: ActivityType)
     fun deleteActivity(id: Int)
     fun onRefresh()
     fun onRefreshActivities()
+    fun onNoteEdited(value: String)
 }

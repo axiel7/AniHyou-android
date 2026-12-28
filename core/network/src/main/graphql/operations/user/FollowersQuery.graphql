@@ -17,4 +17,5 @@ fragment UserFollow on User {
     }
     isFollowing
     isFollower
+    isFollowRequested
 }
