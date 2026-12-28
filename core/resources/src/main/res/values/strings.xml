@@ -248,7 +248,7 @@
     <string name="follow">Follow</string>
     <string name="follow_request">Request Follow</string>
     <string name="cancel_follow_request">Cancel Request</string>
-    <string name="profile_follow_request_privacy_info">Send a follow request before viewing the profile</string>
+    <string name="profile_follow_request_privacy_info">Send a follow request before viewing the profile.</string>
     <string name="profile_follow_request_pending_info">Follow request sent. You will be able to view the profile once it is accepted.</string>
     <string name="follows_you">Follows you</string>
     <string name="view_anime_list">View Anime List</string>
