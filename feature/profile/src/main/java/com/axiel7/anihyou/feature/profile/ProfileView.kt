@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -422,32 +423,26 @@ private fun MainProfileInfo(
                 )
             },
             confirmButton = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                TextButton(
+                    onClick = {
+                        event?.toggleFollow(uiState.note)
+                        event?.clearNote()
+                        showNotesEditor = false
+                    },
+                    shapes = ButtonDefaults.shapes(),
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            event?.toggleFollow(uiState.note)
-                            event?.clearNote()
-                            showNotesEditor = false
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(text = stringResource(R.string.send))
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            showNotesEditor = false
-                            event?.clearNote()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(text = stringResource(R.string.cancel))
-                    }
+                    Text(text = stringResource(R.string.send))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showNotesEditor = false
+                        event?.clearNote()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(text = stringResource(R.string.cancel))
                 }
             }
         )
