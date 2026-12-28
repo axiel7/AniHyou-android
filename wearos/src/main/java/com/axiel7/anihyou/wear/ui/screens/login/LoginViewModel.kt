@@ -27,7 +27,9 @@ class LoginViewModel : UiStateViewModel<LoginUiState>(), LoginEvent {
         mutableUiState.update { it.setError(null) }
         viewModelScope.launch {
             try {
-                if (hasPhoneAppInstalled(context)) {
+                if (!isAndroidPhone(context)) {
+                    mutableUiState.update { it.setError("Your phone is not compatible") }
+                } else if (hasPhoneAppInstalled(context)) {
                     RemoteActivityHelper(context).startRemoteActivity(
                         Intent(Intent.ACTION_VIEW)
                             .addCategory(Intent.CATEGORY_BROWSABLE)
@@ -41,14 +43,12 @@ class LoginViewModel : UiStateViewModel<LoginUiState>(), LoginEvent {
                             )
                     )
                 } else {
-                    if (isAndroidPhone(context)) {
-                        // launch Play Store
-                        RemoteActivityHelper(context).startRemoteActivity(
-                            Intent(Intent.ACTION_VIEW)
-                                .addCategory(Intent.CATEGORY_BROWSABLE)
-                                .setData(ANIHYOU_MARKET_URI.toUri()),
-                        )
-                    }
+                    // launch Play Store
+                    RemoteActivityHelper(context).startRemoteActivity(
+                        Intent(Intent.ACTION_VIEW)
+                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                            .setData(ANIHYOU_MARKET_URI.toUri()),
+                    )
                     mutableUiState.update { it.setError(context.getString(R.string.app_installed_required)) }
                 }
             } catch (e: RemoteActivityHelper.RemoteIntentException) {
@@ -62,7 +62,7 @@ class LoginViewModel : UiStateViewModel<LoginUiState>(), LoginEvent {
 
     private suspend fun hasPhoneAppInstalled(context: Context): Boolean {
         return withContext(Dispatchers.IO) {
-            isAndroidPhone(context) && Tasks.await(
+            Tasks.await(
                 Wearable.getCapabilityClient(context)
                     .getCapability("verify_remote_phone_app", CapabilityClient.FILTER_REACHABLE)
             ).nodes.any { it.isNearby }
