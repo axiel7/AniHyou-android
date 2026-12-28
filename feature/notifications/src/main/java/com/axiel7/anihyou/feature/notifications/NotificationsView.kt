@@ -49,7 +49,7 @@ import com.axiel7.anihyou.core.resources.R
 import com.axiel7.anihyou.core.ui.common.LocalBlurAdult
 import com.axiel7.anihyou.core.ui.common.LocalNavActionManager
 import com.axiel7.anihyou.core.ui.common.navigation.Route
-import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButton
+import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButtons
 import com.axiel7.anihyou.core.ui.composables.DefaultScaffoldWithMediumTopAppBar
 import com.axiel7.anihyou.core.ui.composables.common.BackIconButton
 import com.axiel7.anihyou.core.ui.composables.common.ErrorDialogHandler
@@ -112,14 +112,12 @@ private fun NotificationsContent(
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        text = notification.note?.takeIf { it.isNotBlank() } ?: "" // shouldn't be null because it was checked before
-                    )
+                    Text(text = notification.note.orEmpty())
                 }
             },
             confirmButton = {
                 if (notification.isFollowRequestPending) {
-                    AcceptDeclineButton(
+                    AcceptDeclineButtons(
                         onAccept = {
                             event?.acceptFollowRequest(notification)
                             selectedFollowRequest = null

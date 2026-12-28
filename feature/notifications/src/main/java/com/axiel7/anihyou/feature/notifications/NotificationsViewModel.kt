@@ -51,7 +51,9 @@ class NotificationsViewModel(
         if (notification.id in mutableUiState.value.respondingFollowingRequests) return
 
         viewModelScope.launch {
-            mutableUiState.update { it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id) }
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id)
+            }
 
             userRepository.approveFollowRequest(notification.contentId).let { result ->
                 if (result is DataResult.Success) {
@@ -78,7 +80,9 @@ class NotificationsViewModel(
         if (notification.id in mutableUiState.value.respondingFollowingRequests) return
 
         viewModelScope.launch {
-            mutableUiState.update { it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id) }
+            mutableUiState.update {
+                it.copy(respondingFollowingRequests = it.respondingFollowingRequests + notification.id)
+            }
 
             userRepository.declineFollowRequest(notification.contentId).let { result ->
                 if (result is DataResult.Success) {

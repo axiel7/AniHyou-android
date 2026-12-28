@@ -22,7 +22,7 @@ import com.axiel7.anihyou.core.resources.R
 import com.axiel7.anihyou.core.ui.theme.AniHyouTheme
 
 @Composable
-fun AcceptDeclineButton(
+fun AcceptDeclineButtons(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,9 +70,9 @@ fun AcceptDeclineButton(
 
 @Preview(showBackground = true)
 @Composable
-private fun AcceptDeclineButtonPreview() {
+private fun AcceptDeclineButtonsPreview() {
     AniHyouTheme {
-        AcceptDeclineButton(
+        AcceptDeclineButtons(
             onAccept = {},
             onDecline = {},
         )

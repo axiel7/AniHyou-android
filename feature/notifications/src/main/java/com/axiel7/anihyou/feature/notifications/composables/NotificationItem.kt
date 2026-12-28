@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButton
+import com.axiel7.anihyou.core.ui.composables.AcceptDeclineButtons
 import com.axiel7.anihyou.core.ui.composables.activity.ACTIVITY_IMAGE_WIDTH
 import com.axiel7.anihyou.core.ui.composables.common.TimestampText
 import com.axiel7.anihyou.core.ui.composables.defaultPlaceholder
@@ -81,7 +81,7 @@ fun NotificationItem(
                     )
                 }
                 if (isFollowRequest && isFollowRequestPending) {
-                    AcceptDeclineButton(
+                    AcceptDeclineButtons(
                         onAccept = onAcceptFollowRequest,
                         onDecline = onDeclineFollowRequest,
                         modifier = Modifier.padding(top = 8.dp),

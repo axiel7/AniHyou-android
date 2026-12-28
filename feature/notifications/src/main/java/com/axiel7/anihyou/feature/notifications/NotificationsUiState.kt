@@ -10,7 +10,7 @@ import com.axiel7.anihyou.core.model.notification.NotificationTypeGroup
 @Stable
 data class NotificationsUiState(
     val notifications: SnapshotStateList<GenericNotification> = mutableStateListOf(),
-    val respondingFollowingRequests: Set<Int> = emptySet(), // ids of all responding follow requests
+    val respondingFollowingRequests: Set<Int> = emptySet(),
     val type: NotificationTypeGroup = NotificationTypeGroup.ALL,
     val fetchFromNetwork: Boolean = true,
     override val page: Int = 1,
