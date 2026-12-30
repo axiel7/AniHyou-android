@@ -3,9 +3,16 @@ package com.axiel7.anihyou.core.model.stats.wrapped
 import com.axiel7.anihyou.core.model.maxValue
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
 import com.axiel7.anihyou.core.network.type.MediaListStatus
+import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
+import java.time.LocalDate
+import kotlin.math.abs
 
-data class BadgeMeasure(val count: Int, val pool: List<WrappedEntry> = emptyList())
+data class BadgeMeasure(
+    val count: Int,
+    val pool: List<WrappedEntry> = emptyList(),
+    val enabled: Boolean = true,
+)
 
 data class WrappedBadgeTierDef(
     val tier: WrappedBadgeTier,
@@ -18,6 +25,9 @@ data class WrappedBadgeDef(
     val description: String,
     val tiers: List<WrappedBadgeTierDef>,
     val measure: (result: WrappedResult, entries: List<WrappedEntry>, scoreFormat: ScoreFormat) -> BadgeMeasure,
+    val feature: (pool: List<WrappedEntry>) -> WrappedEntry? = { pool ->
+        pool.sortedByDescending { it.score }.take(3).randomOrNull()
+    },
 )
 
 private fun badgeTiers(thresholds: WrappedThreshold) = WrappedBadgeTier.entries.map { tier ->
@@ -34,7 +44,7 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         description = "Watched %d isekai",
         tiers = badgeTiers(thresholds.truckKun),
         measure = { _, e, _ ->
-            val pool = e.filter { "Isekai" in it.genres }
+            val pool = e.filter { it.hasConsumed && "Isekai" in it.genres }
             BadgeMeasure(pool.size, pool)
         }
     ),
@@ -43,11 +53,11 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         title = "Completionist",
         description = "Completed %d titles",
         tiers = badgeTiers(thresholds.completionist),
-        measure = { r, _, _ ->
-            BadgeMeasure(
-                count = r.totals.completedCount,
-                pool = r.longestCompleted,
-            )
+        measure = { _, e, _ ->
+            val pool = e.filter {
+                it.listStatus == MediaListStatus.COMPLETED && it.hasConsumed
+            }
+            BadgeMeasure(pool.size, pool)
         }
     ),
     WrappedBadgeDef(
@@ -55,25 +65,49 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         title = "Certified Couch Potato",
         description = "%d days of anime watched",
         tiers = badgeTiers(thresholds.couchPotato),
-        measure = { r, _, _ -> BadgeMeasure((r.totals.minutesWatched / 1440).toInt()) }
+        measure = { r, e, _ ->
+            val pool = e.filter { it.type == MediaType.ANIME && it.hasConsumed }
+                .sortedWith(
+                    compareByDescending<WrappedEntry> { it.minutesWatched }
+                        .thenBy { it.title ?: "" }
+                        .thenBy { it.mediaId }
+                )
+            BadgeMeasure((r.totals.minutesWatched / 1440).toInt(), pool)
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "marathoner",
         title = "Marathon Runner",
         description = "Longest completed series: %d episodes",
         tiers = badgeTiers(thresholds.marathoner),
-        measure = { _, e, _ ->
-            val completed = e.filter { it.listStatus == MediaListStatus.COMPLETED }
-            val longest = completed.maxOfOrNull { it.consumedUnits } ?: 0
-            BadgeMeasure(longest, completed.sortedByDescending { it.consumedUnits })
-        }
+        measure = { r, _, _ ->
+            BadgeMeasure(
+                count = r.longestCompleted.firstOrNull()?.episodeLength ?: 0,
+                pool = r.longestCompleted,
+            )
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "rewatcher",
         title = "Once Is Never Enough",
         description = "%d episodes rewatched",
         tiers = badgeTiers(thresholds.rewatcher),
-        measure = { r, _, _ -> BadgeMeasure(r.totals.rewatchedUnits) }
+        measure = { _, e, _ ->
+            val pool = e.filter {
+                it.type == MediaType.ANIME && it.hasConsumed && it.repeat > 0
+            }.sortedWith(
+                compareByDescending<WrappedEntry> { it.repeat * (it.progress ?: 0) }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
+            )
+            BadgeMeasure(
+                count = pool.sumOf { it.repeat * (it.progress ?: 0) },
+                pool = pool,
+            )
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "critic",
@@ -90,9 +124,23 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         title = "Connoisseur",
         description = "Average score: %d%% of your scale",
         tiers = badgeTiers(thresholds.connoisseur),
-        measure = { r, _, scoreFormat ->
-            BadgeMeasure(((r.totals.meanScore / scoreFormat.maxValue()) * 100).toInt())
-        }
+        measure = { r, e, scoreFormat ->
+            if (scoreFormat == ScoreFormat.UNKNOWN__) {
+                BadgeMeasure(count = 0, enabled = false)
+            } else {
+                val pool = e.filter { it.score > 0 }
+                    .sortedWith(
+                        compareBy<WrappedEntry> { abs(it.score - r.totals.meanScore) }
+                            .thenBy { it.title ?: "" }
+                            .thenBy { it.mediaId }
+                    )
+                BadgeMeasure(
+                    count = ((r.totals.meanScore / scoreFormat.maxValue()) * 100).toInt(),
+                    pool = pool,
+                )
+            }
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "heartbreaker",
@@ -110,7 +158,11 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         description = "Read %d Korean titles",
         tiers = badgeTiers(thresholds.manhwaAddict),
         measure = { _, e, _ ->
-            val pool = e.filter { it.countryOfOrigin == CountryOfOrigin.SOUTH_KOREA }
+            val pool = e.filter {
+                it.type == MediaType.MANGA &&
+                        it.hasConsumed &&
+                        it.countryOfOrigin == CountryOfOrigin.SOUTH_KOREA
+            }
             BadgeMeasure(pool.size, pool)
         }
     ),
@@ -119,23 +171,47 @@ fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
         title = "The Fine Tuner",
         description = "Gave %d oddly precise scores",
         tiers = badgeTiers(thresholds.fineTuner),
-        measure = { _, e, _ ->
-            val pool = e.filter { it.hasFineTunedScore() }
+        measure = { _, e, scoreFormat ->
+            val pool = e.filter { it.hasFineTunedScore(scoreFormat) }
+                .sortedWith(
+                    compareByDescending<WrappedEntry> { it.distanceFromScoreStep(scoreFormat) }
+                        .thenBy { it.title ?: "" }
+                        .thenBy { it.mediaId }
+                )
             BadgeMeasure(pool.size, pool)
-        }
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "backlog_watcher",
         title = "Backlog Watcher",
         description = "%d%% of your year was anime that finished airing long ago",
         tiers = badgeTiers(thresholds.backlogWatcher),
-        measure = { _, e, _ -> recencyPool(e, EntryRecency.BACKLOG) }
+        measure = { _, e, _ ->
+            val measure = recencyPool(e, EntryRecency.BACKLOG)
+            val pool = measure.pool.sortedWith(
+                compareBy<WrappedEntry> { it.mediaEndDate ?: it.mediaStartDate ?: LocalDate.MAX }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
+            )
+            measure.copy(pool = pool)
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
     WrappedBadgeDef(
         id = "keeping_up_with_the_times",
         title = "Keeping Up With The Times",
         description = "%d%% of your year was watched while airing or shortly after",
         tiers = badgeTiers(thresholds.keepingUpWithTheTimes),
-        measure = { _, e, _ -> recencyPool(e, EntryRecency.CURRENT) }
+        measure = { _, e, _ ->
+            val measure = recencyPool(e, EntryRecency.CURRENT)
+            val pool = measure.pool.sortedWith(
+                compareByDescending<WrappedEntry> { it.watchDate ?: LocalDate.MIN }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
+            )
+            measure.copy(pool = pool)
+        },
+        feature = { pool -> pool.firstOrNull() },
     ),
 )

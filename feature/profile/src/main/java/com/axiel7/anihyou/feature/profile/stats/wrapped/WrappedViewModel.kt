@@ -3,6 +3,7 @@ package com.axiel7.anihyou.feature.profile.stats.wrapped
 import androidx.lifecycle.viewModelScope
 import com.axiel7.anihyou.core.base.PagedResult
 import com.axiel7.anihyou.core.common.viewmodel.UiStateViewModel
+import com.axiel7.anihyou.core.domain.repository.DefaultPreferencesRepository
 import com.axiel7.anihyou.core.domain.repository.MediaListRepository
 import com.axiel7.anihyou.core.model.media.AnimeSeason
 import com.axiel7.anihyou.core.model.stats.wrapped.WrappedAlgorithm
@@ -11,6 +12,7 @@ import com.axiel7.anihyou.core.model.stats.wrapped.WrappedPeriod
 import com.axiel7.anihyou.core.model.stats.wrapped.WrappedResult
 import com.axiel7.anihyou.core.network.type.MediaSeason
 import com.axiel7.anihyou.core.network.type.MediaType
+import com.axiel7.anihyou.core.network.type.ScoreFormat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +24,7 @@ class WrappedViewModel(
     // null = yearly wrapped; a MediaSeason name = seasonal wrapped
     @InjectedParam season: String?,
     private val mediaListRepository: MediaListRepository,
+    private val defaultPreferencesRepository: DefaultPreferencesRepository,
 ) : UiStateViewModel<WrappedUiState>() {
 
     override val initialState = WrappedUiState()
@@ -33,12 +36,13 @@ class WrappedViewModel(
 
     init {
         viewModelScope.launch {
+            val scoreFormat = defaultPreferencesRepository.scoreFormat.first() ?: ScoreFormat.POINT_10
             val entries = mutableListOf<WrappedEntry>()
             entries += fetchAllChunks(userId, MediaType.ANIME)
             if (period is WrappedPeriod.Year) {
                 entries += fetchAllChunks(userId, MediaType.MANGA)
             }
-            val result = WrappedAlgorithm.build(period, entries)
+            val result = WrappedAlgorithm.build(period, entries, scoreFormat = scoreFormat)
             mutableUiState.update {
                 it.copy(result = result, isLoading = false)
             }

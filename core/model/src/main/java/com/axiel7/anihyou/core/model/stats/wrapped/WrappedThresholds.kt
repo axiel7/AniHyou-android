@@ -23,6 +23,13 @@ data class WrappedTitleThreshold(
     val minPercent: Int,
 )
 
+data class WrappedObscurityThreshold(
+    val mainstreamMin: Int,
+    val nicheMin: Int,
+    val obscureMin: Int,
+    val underMax: Int,
+)
+
 data class WrappedThresholds(
     val truckKun: WrappedThreshold = WrappedThreshold(3, 10, 25, 50, 100),
     val completionist: WrappedThreshold = WrappedThreshold(5, 15, 30, 60, 120),
@@ -38,4 +45,5 @@ data class WrappedThresholds(
     val keepingUpWithTheTimes: WrappedThreshold = WrappedThreshold(50, 60, 75, 85, 95),
     val trashEnjoyer: WrappedTitleThreshold = WrappedTitleThreshold(0, 60, 5, 70),
     val michelin: WrappedTitleThreshold = WrappedTitleThreshold(90, 100, 5, 70),
+    val obscurity: WrappedObscurityThreshold = WrappedObscurityThreshold(100_000, 25_000, 10_000, 10_000),
 )

@@ -9,9 +9,11 @@ import kotlin.math.max
 
 private const val DEFAULT_TOP = 5
 private const val STUDIO_MIN_ENTRIES = 2
-private const val STUDIO_SCORE_MIN_ENTRIES = 1
+private const val STUDIO_SCORE_MIN_ENTRIES = 2
 
-val defaultWrappedCalculators = listOf(
+val defaultWrappedCalculators = defaultWrappedCalculators(WrappedThresholds())
+
+fun defaultWrappedCalculators(thresholds: WrappedThresholds) = listOf(
     TotalsCalculator(),
     TopGenresCalculator(),
     TopStudiosCalculator(),
@@ -22,7 +24,7 @@ val defaultWrappedCalculators = listOf(
     MostRewatchedCalculator(),
     LongestCompletedCalculator(),
     RecencyCalculator(),
-    ObscurityCalculator(),
+    ObscurityCalculator(thresholds.obscurity),
 )
 
 fun formatDependantCalculators(scoreFormat: ScoreFormat): List<WrappedCalculator> =
@@ -59,6 +61,7 @@ class TotalsCalculator : WrappedCalculator {
 class TopGenresCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topGenres = entries
+            .filter { it.hasConsumed }
             .flatMap { it.genres }
             .groupingBy { it }
             .eachCount()
@@ -71,11 +74,15 @@ class TopGenresCalculator : WrappedCalculator {
 class TopStudiosCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topStudios = entries
+            .filter { it.hasConsumed }
             .flatMap { entry -> entry.studios.filter { it.isAnimationStudio }.map { it to entry } }
             .groupBy({ it.first }, { it.second })
             .filterValues { it.size >= STUDIO_MIN_ENTRIES }
             .map { [studio, list] -> WrappedStudioStat(studio, list.size, 0.0) }
-            .sortedByDescending { it.entriesCount }
+            .sortedWith(
+                compareByDescending<WrappedStudioStat> { it.entriesCount }
+                    .thenBy { it.studio.name }
+            )
             .take(DEFAULT_TOP)
     }
 }
@@ -83,21 +90,22 @@ class TopStudiosCalculator : WrappedCalculator {
 class TopScoredStudiosCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topScoredStudios = entries
+            .filter { it.hasConsumed }
             .flatMap { entry -> entry.studios.filter { it.isAnimationStudio }.map { it to entry } }
             .groupBy({ it.first }, { it.second })
-            .filterValues { it.size >= STUDIO_SCORE_MIN_ENTRIES }
             .mapNotNull { [studio, list] ->
                 val scored = list.filter { it.score > 0 }
-                if (scored.isEmpty()) null
+                if (scored.size < STUDIO_SCORE_MIN_ENTRIES) null
                 else WrappedStudioStat(
                     studio = studio,
-                    entriesCount = list.size,
+                    entriesCount = scored.size,
                     userAverageScore = scored.sumOf { it.score } / scored.size
                 )
             }
             .sortedWith(
                 compareByDescending<WrappedStudioStat> { it.userAverageScore }
                     .thenByDescending { it.entriesCount }
+                    .thenBy { it.studio.name }
             )
             .take(DEFAULT_TOP)
     }
@@ -106,11 +114,12 @@ class TopScoredStudiosCalculator : WrappedCalculator {
 class TopFormatsCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topFormats = entries
+            .filter { it.hasConsumed }
             .mapNotNull { it.format?.name }
             .groupingBy { it }
             .eachCount()
             .map { [name, count] -> WrappedTopItem(name, count) }
-            .sortedByDescending { it.count }
+            .sortedWith(compareByDescending<WrappedTopItem> { it.count }.thenBy { it.name })
             .take(DEFAULT_TOP)
     }
 }
@@ -118,13 +127,19 @@ class TopFormatsCalculator : WrappedCalculator {
 class TopCountriesCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topCountries = entries
+            .filter { it.hasConsumed }
             .mapNotNull { it.countryOfOrigin }
             .groupingBy { it }
             .eachCount()
             .map { [country, count] ->
-                WrappedTopItem(country.name.lowercase().replaceFirstChar { it.uppercase() }, count)
+                val name = country.name
+                    .split('_')
+                    .joinToString(" ") { part ->
+                        part.lowercase().replaceFirstChar { it.uppercase() }
+                    }
+                WrappedTopItem(name, count)
             }
-            .sortedByDescending { it.count }
+            .sortedWith(compareByDescending<WrappedTopItem> { it.count }.thenBy { it.name })
             .take(DEFAULT_TOP)
     }
 }
@@ -132,9 +147,11 @@ class TopCountriesCalculator : WrappedCalculator {
 class TopRatedCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.topRated = entries
-            .filter { it.score > 0 }
+            .filter { it.hasConsumed && it.score > 0 }
             .sortedWith(
-                compareByDescending<WrappedEntry> { it.score }.thenByDescending { it.consumedUnits }
+                compareByDescending<WrappedEntry> { it.score }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
             )
             .take(DEFAULT_TOP)
     }
@@ -143,9 +160,11 @@ class TopRatedCalculator : WrappedCalculator {
 class MostRewatchedCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.mostRewatched = entries
-            .filter { it.repeat > 0 }
+            .filter { it.hasConsumed && it.repeat > 0 }
             .sortedWith(
-                compareByDescending<WrappedEntry> { it.repeat }.thenByDescending { it.consumedUnits }
+                compareByDescending<WrappedEntry> { it.repeat }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
             )
             .take(DEFAULT_TOP)
     }
@@ -154,8 +173,14 @@ class MostRewatchedCalculator : WrappedCalculator {
 class LongestCompletedCalculator : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         builder.longestCompleted = entries
-            .filter { it.listStatus == MediaListStatus.COMPLETED }
-            .sortedByDescending { it.consumedUnits }
+            .filter {
+                it.listStatus == MediaListStatus.COMPLETED && it.hasConsumed && it.episodeLength > 0
+            }
+            .sortedWith(
+                compareByDescending<WrappedEntry> { it.episodeLength }
+                    .thenBy { it.title ?: "" }
+                    .thenBy { it.mediaId }
+            )
             .take(DEFAULT_TOP)
     }
 }
@@ -183,6 +208,7 @@ class HottestTakesCalculator(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10
 
         val hottestTakes = entries
             .mapNotNull { media ->
+                if (!media.hasConsumed) return@mapNotNull null
                 val weighted = media.weightedScore ?: return@mapNotNull null // filter out null
                 if (weighted <= 0) return@mapNotNull null // filter out invalid scores
                 if (media.score <= 0.0) return@mapNotNull null // filter out unscored entries
@@ -193,48 +219,47 @@ class HottestTakesCalculator(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10
 
                 HottestTakesStat(
                     media = media,
-                    difference = difference
+                    difference = difference,
                 )
             }
 
         builder.hottestTakesUnderrated = hottestTakes.filter { it.difference > 0 }
-            .sortedByDescending { it.difference }.take(DEFAULT_TOP)
+            .sortedWith(
+                compareByDescending<HottestTakesStat> { it.difference }
+                    .thenBy { it.media.title ?: "" }
+                    .thenBy { it.media.mediaId }
+            )
+            .take(DEFAULT_TOP)
         builder.hottestTakesOverrated = hottestTakes.filter { it.difference < 0 }
-            .sortedBy { it.difference }.take(DEFAULT_TOP)
+            .sortedWith(
+                compareBy<HottestTakesStat> { it.difference }
+                    .thenBy { it.media.title ?: "" }
+                    .thenBy { it.media.mediaId }
+            )
+            .take(DEFAULT_TOP)
     }
 }
 
-class ObscurityCalculator : WrappedCalculator {
+class ObscurityCalculator(
+    private val thresholds: WrappedObscurityThreshold,
+) : WrappedCalculator {
     override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
-        val known = entries.mapNotNull { entry ->
-            entry.popularity?.let { popularity -> entry to popularity }
-        }
+        val known = entries
+            .filter { it.hasConsumed }
+            .mapNotNull { entry ->
+                entry.popularity?.let { popularity -> entry to popularity }
+            }
 
         if (known.isEmpty()) {
             builder.obscurity = WrappedObscurityStat()
             return
         }
 
-        // Mid-rank percentiles: equal popularity values receive equal percentiles.
-        val popularityCounts = known.groupingBy { it.second }.eachCount()
-        var lowerCount = 0
-
-        val percentileByPopularity = popularityCounts.keys
-            .sorted()
-            .associateWith { popularity ->
-                val equalCount = popularityCounts.getValue(popularity)
-                val percentile = (lowerCount + equalCount / 2.0) / known.size
-                lowerCount += equalCount
-                percentile
-            }
-
         val entriesByBucket = known.groupBy { (_, popularity) ->
-            val percentile = percentileByPopularity.getValue(popularity)
-
             when {
-                percentile >= 0.75 -> ObscurityBucket.MAINSTREAM
-                percentile >= 0.50 -> ObscurityBucket.NICHE
-                percentile >= 0.25 -> ObscurityBucket.OBSCURE
+                popularity >= thresholds.mainstreamMin -> ObscurityBucket.MAINSTREAM
+                popularity >= thresholds.nicheMin -> ObscurityBucket.NICHE
+                popularity >= thresholds.obscureMin -> ObscurityBucket.OBSCURE
                 else -> ObscurityBucket.YOU_WATCHED_WHAT
             }
         }
@@ -251,12 +276,12 @@ class ObscurityCalculator : WrappedCalculator {
             )
         }
 
-        val under10kCount = known.count { it.second < 10_000 }
+        val underCount = known.count { it.second < thresholds.underMax }
 
         builder.obscurity = WrappedObscurityStat(
             sampleSize = known.size,
-            under10kCount = under10kCount,
-            under10kPercent = 100.0 * under10kCount / known.size,
+            underCount = underCount,
+            underPercent = 100.0 * underCount / known.size,
             buckets = buckets,
         )
     }

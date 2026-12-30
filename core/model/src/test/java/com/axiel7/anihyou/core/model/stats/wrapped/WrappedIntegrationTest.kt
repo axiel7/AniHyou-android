@@ -9,6 +9,7 @@ import com.axiel7.anihyou.core.network.UserWrappedMediaListQuery
 import com.axiel7.anihyou.core.network.type.MediaListSort
 import com.axiel7.anihyou.core.network.type.MediaSeason
 import com.axiel7.anihyou.core.network.type.MediaType
+import com.axiel7.anihyou.core.network.type.ScoreFormat
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -30,6 +31,10 @@ class WrappedIntegrationTest {
     fun `build wrapped from a public profile`() = runBlocking {
         val year = System.getProperty("wrapped.year")?.toIntOrNull()
             ?: LocalDate.now().year
+        val scoreFormat = System.getProperty("wrapped.scoreFormat")?.let { value ->
+            ScoreFormat.entries.firstOrNull { it.name == value || it.rawValue == value }
+                ?: error("Unknown wrapped.scoreFormat: $value")
+        }
 
         // 1=winter, 2=spring, 3=summer, 4=fall; unset = whole year
         val seasonNumber = System.getProperty("wrapped.season")?.toIntOrNull()
@@ -101,11 +106,11 @@ class WrappedIntegrationTest {
 
             assertTrue("Profile has no list entries at all", entries.isNotEmpty())
 
-            val wrapped = WrappedAlgorithm.build(period, entries)
+            val wrapped = WrappedAlgorithm.build(period, entries, scoreFormat = scoreFormat)
 
             assertEquals(
                 "entriesCount != in-period entries",
-                entries.count { period.contains(it.watchDate) },
+                entries.filter { period.contains(it.watchDate) }.distinctBy { it.mediaId }.count(),
                 wrapped.totals.entriesCount,
             )
             assertTrue("period label empty", wrapped.periodLabel.isNotEmpty())
@@ -167,15 +172,15 @@ class WrappedIntegrationTest {
             }
             printTop("TOP RATED", wrapped.topRated) { "${it.score}" }
             printTop("MOST REWATCHED", wrapped.mostRewatched) { "x${it.repeat}" }
-            printTop("LONGEST COMPLETED", wrapped.longestCompleted) { "${it.consumedUnits} eps" }
+            printTop("LONGEST COMPLETED", wrapped.longestCompleted) { "${it.episodeLength} eps" }
 
             println("  OBSCURITY")
             if (wrapped.obscurity.sampleSize == 0) {
                 println("  NO POPULARITY DATA")
             } else {
                 println(
-                    "  Under 10k popularity: ${wrapped.obscurity.under10kCount}/${wrapped.obscurity.sampleSize} " +
-                            "(${"%.1f".format(wrapped.obscurity.under10kPercent)}%)"
+                    "  Under 10k popularity: ${wrapped.obscurity.underCount}/${wrapped.obscurity.sampleSize} " +
+                            "(${"%.1f".format(wrapped.obscurity.underPercent)}%)"
                 )
                 wrapped.obscurity.buckets.forEach { stat ->
                     println(

@@ -7,6 +7,7 @@ import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.MediaSeason
 import com.axiel7.anihyou.core.network.type.MediaStatus
+import com.axiel7.anihyou.core.network.type.ScoreFormat
 import com.axiel7.anihyou.core.model.media.endMonth
 import com.axiel7.anihyou.core.model.media.startMonth
 import java.time.Instant
@@ -72,6 +73,7 @@ data class WrappedEntry(
     val progressVolumes: Int?,
     val repeat: Int,
     val score: Double,
+    val scoreFormat: ScoreFormat?,
     val weightedScore: Int?,
     val popularity: Int?,
     val mediaStatus: MediaStatus?,
@@ -83,6 +85,12 @@ data class WrappedEntry(
 ) {
     val consumedUnits: Int
         get() = ((progress ?: 0).takeIf { it > 0 } ?: (progressVolumes ?: 0)) * (repeat + 1)
+
+    val hasConsumed: Boolean
+        get() = consumedUnits > 0
+
+    val episodeLength: Int
+        get() = if (type == MediaType.ANIME) (episodes ?: progress ?: 0) else 0
 
     val minutesWatched: Long
         get() = if (type == MediaType.ANIME)
@@ -152,8 +160,8 @@ data class WrappedObscurityBucketStat(
 
 data class WrappedObscurityStat(
     val sampleSize: Int = 0,
-    val under10kCount: Int = 0,
-    val under10kPercent: Double = 0.0,
+    val underCount: Int = 0,
+    val underPercent: Double = 0.0,
     val buckets: List<WrappedObscurityBucketStat> = emptyList(),
 )
 

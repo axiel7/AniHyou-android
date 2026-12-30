@@ -23,15 +23,18 @@ class WrappedAlgorithmTest {
         mediaId: Int,
         title: String = "Media $mediaId",
         type: MediaType = MediaType.ANIME,
+        format: MediaFormat? = null,
         listStatus: MediaListStatus = MediaListStatus.COMPLETED,
         genres: List<String> = emptyList(),
         studios: List<WrappedStudio> = emptyList(),
         countryOfOrigin: CountryOfOrigin? = CountryOfOrigin.JAPAN,
         weightedScore: Int? = 70,
         progress: Int? = 12,
+        episodes: Int? = null,
         durationPerEpisode: Int? = 24,
         repeat: Int = 0,
         score: Double = 0.0,
+        scoreFormat: ScoreFormat? = null,
         startedAt: LocalDate? = null,
         completedAt: LocalDate? = LocalDate.of(2025, 6, 15),
         popularity: Int? = null,
@@ -44,12 +47,12 @@ class WrappedAlgorithmTest {
         coverUrl = null,
         coverColor = null,
         type = type,
-        format = null,
+        format = format,
         listStatus = listStatus,
         genres = genres,
         studios = studios,
         countryOfOrigin = countryOfOrigin,
-        episodes = progress,
+        episodes = episodes ?: progress,
         chapters = null,
         volumes = null,
         durationPerEpisode = durationPerEpisode,
@@ -57,6 +60,7 @@ class WrappedAlgorithmTest {
         progressVolumes = null,
         repeat = repeat,
         score = score,
+        scoreFormat = scoreFormat,
         startedAt = startedAt,
         completedAt = completedAt,
         updatedAtEpoch = 0L,
@@ -183,14 +187,22 @@ class WrappedAlgorithmTest {
     }
 
     @Test
-    fun `fine tuner counts oddly precise scores`() {
+    fun `fine tuner counts scores outside the format step`() {
         val precise = listOf(
             entry(1, score = 8.85),
-            entry(2, score = 7.3),
-            entry(3, score = 6.7),
+            entry(2, score = 7.35),
+            entry(3, score = 6.75),
         )
-        val round = listOf(entry(4, score = 8.0), entry(5, score = 7.5))
-        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), precise + round)
+        val onStep = listOf(
+            entry(4, score = 8.0),
+            entry(5, score = 7.5),
+            entry(6, score = 8.3),
+        )
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            precise + onStep,
+            scoreFormat = ScoreFormat.POINT_10_DECIMAL,
+        )
         val badge = result.badges.first { it.id == "fine_tuner" }
         assertEquals(WrappedBadgeTier.SILVER, badge.tier)
         assertEquals(3, badge.metric)
@@ -268,7 +280,7 @@ class WrappedAlgorithmTest {
         assertFalse(customResult.badges.any { it.id == "trash_enjoyer" })
         assertEquals(6, customTitle.minSample)
         assertEquals(
-            "100% of what you watched scores 50 or lower",
+            "100% of your consumed titles with nonzero community scores are rated 50 or lower",
             customTitle.description(100, customTitle.range),
         )
     }
@@ -376,16 +388,32 @@ class WrappedAlgorithmTest {
         assertTrue(result.hottestTakesOverrated.isEmpty())
     }
 
+    @Test
+    fun `hottest takes uses deterministic tie breaks`() {
+        val entries = listOf(
+            entry(1, title = "Zulu", score = 9.0, weightedScore = 50),
+            entry(2, title = "Alpha", score = 9.0, weightedScore = 50),
+            entry(3, title = "Zulu", score = 4.0, weightedScore = 85),
+            entry(4, title = "Alpha", score = 4.0, weightedScore = 85),
+        )
+
+        val result = calculateHottestTakes(entries, ScoreFormat.POINT_10)
+
+        assertEquals(listOf(2, 1), result.hottestTakesUnderrated.map { it.media.mediaId })
+        assertEquals(listOf(4, 3), result.hottestTakesOverrated.map { it.media.mediaId })
+    }
+
     //obscurity
     @Test
-    fun `obscurity splits distinct popularity values into quartiles`() {
+    fun `obscurity uses absolute popularity bands`() {
         val result = WrappedAlgorithm.build(
             WrappedPeriod.Year(2025),
             listOf(
                 entry(1, popularity = 1_000),
                 entry(2, popularity = 5_000),
-                entry(3, popularity = 20_000),
-                entry(4, popularity = 100_000),
+                entry(3, popularity = 10_000),
+                entry(4, popularity = 25_000),
+                entry(5, popularity = 100_000),
             )
         )
 
@@ -394,14 +422,14 @@ class WrappedAlgorithmTest {
             .entries
             .map { it.mediaId }
 
-        assertEquals(4, result.obscurity.sampleSize)
-        assertEquals(2, result.obscurity.under10kCount)
-        assertEquals(50.0, result.obscurity.under10kPercent, 0.001)
+        assertEquals(5, result.obscurity.sampleSize)
+        assertEquals(2, result.obscurity.underCount)
+        assertEquals(40.0, result.obscurity.underPercent, 0.001)
 
-        assertEquals(listOf(4), ids(ObscurityBucket.MAINSTREAM))
-        assertEquals(listOf(3), ids(ObscurityBucket.NICHE))
-        assertEquals(listOf(2), ids(ObscurityBucket.OBSCURE))
-        assertEquals(listOf(1), ids(ObscurityBucket.YOU_WATCHED_WHAT))
+        assertEquals(listOf(5), ids(ObscurityBucket.MAINSTREAM))
+        assertEquals(listOf(4), ids(ObscurityBucket.NICHE))
+        assertEquals(listOf(3), ids(ObscurityBucket.OBSCURE))
+        assertEquals(listOf(1, 2), ids(ObscurityBucket.YOU_WATCHED_WHAT))
     }
 
     @Test
@@ -416,8 +444,8 @@ class WrappedAlgorithmTest {
         )
 
         assertEquals(2, result.obscurity.sampleSize)
-        assertEquals(1, result.obscurity.under10kCount)
-        assertEquals(50.0, result.obscurity.under10kPercent, 0.001)
+        assertEquals(1, result.obscurity.underCount)
+        assertEquals(50.0, result.obscurity.underPercent, 0.001)
     }
 
     @Test
@@ -432,6 +460,438 @@ class WrappedAlgorithmTest {
         assertEquals(1, nonEmptyBuckets.size)
         assertEquals(4, nonEmptyBuckets.single().count)
         assertEquals(100.0, nonEmptyBuckets.single().percent, 0.001)
+    }
+
+    @Test
+    fun `duplicate media ids are counted once`() {
+        val outOfPeriod = entry(
+            1,
+            title = "Out of period",
+            score = 10.0,
+            completedAt = LocalDate.of(2024, 6, 15),
+        )
+        val first = entry(1, title = "First", score = 8.0)
+        val duplicate = entry(1, title = "Duplicate", score = 9.0, progress = 24)
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(outOfPeriod, first, duplicate),
+        )
+
+        assertEquals(1, result.totals.entriesCount)
+        assertEquals("First", result.topRated.single().title)
+    }
+
+    @Test
+    fun `score format is inferred from entries`() {
+        val entries = listOf(
+            entry(1, score = 4.0, weightedScore = 50),
+        ) + List(4) {
+            entry(
+                it + 2,
+                score = 4.0,
+                scoreFormat = ScoreFormat.POINT_5,
+                weightedScore = 50,
+            )
+        }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val hottestTake = result.hottestTakesUnderrated.first()
+        val connoisseur = result.badges.first { it.id == "connoisseur" }
+
+        assertEquals(30.0, hottestTake.difference, 0.001)
+        assertEquals(80, connoisseur.metric)
+    }
+
+    @Test
+    fun `explicit score format overrides entry formats`() {
+        val entries = List(5) {
+            entry(
+                it + 1,
+                score = 4.0,
+                scoreFormat = ScoreFormat.POINT_10,
+                weightedScore = 50,
+            )
+        }
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            scoreFormat = ScoreFormat.POINT_5,
+        )
+
+        assertEquals(30.0, result.hottestTakesUnderrated.first().difference, 0.001)
+        assertEquals(80, result.badges.first { it.id == "connoisseur" }.metric)
+    }
+
+    @Test
+    fun `unknown score format does not produce connoisseur`() {
+        val entries = List(5) {
+            entry(it + 1, score = 8.0, scoreFormat = ScoreFormat.UNKNOWN__)
+        }
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            thresholds = WrappedThresholds(
+                connoisseur = WrappedThreshold(0, 0, 0, 0, 0),
+            ),
+        )
+
+        assertTrue(result.badges.none { it.id == "connoisseur" })
+    }
+
+    @Test
+    fun `non consumed entries are excluded from watched calculations`() {
+        val planning = List(5) {
+            entry(
+                it + 1,
+                type = MediaType.MANGA,
+                format = MediaFormat.ONA,
+                listStatus = MediaListStatus.PLANNING,
+                genres = listOf("Isekai"),
+                studios = listOf(studioA),
+                countryOfOrigin = CountryOfOrigin.SOUTH_KOREA,
+                weightedScore = 50,
+                progress = 0,
+                score = 9.0,
+                popularity = 1_000,
+            )
+        }
+        val consumed = List(5) {
+            entry(
+                it + 10,
+                format = MediaFormat.TV,
+                genres = listOf("Drama"),
+                studios = listOf(studioB),
+                weightedScore = 90,
+                score = 8.0,
+                popularity = 50_000,
+            )
+        }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), planning + consumed)
+
+        assertEquals(10, result.totals.entriesCount)
+        assertEquals(5, result.totals.planningCount)
+        assertEquals(listOf("Drama"), result.topGenres.map { it.name })
+        assertEquals(listOf("TV"), result.topFormats.map { it.name })
+        assertEquals(listOf("Japan"), result.topCountries.map { it.name })
+        assertEquals(listOf(studioB), result.topStudios.map { it.studio })
+        assertEquals(listOf(studioB), result.topScoredStudios.map { it.studio })
+        assertTrue(result.topRated.all { it.mediaId >= 10 })
+        assertTrue(result.hottestTakesUnderrated.isEmpty())
+        assertEquals(5, result.obscurity.sampleSize)
+        assertTrue(result.badges.none { it.id == "truck_kun" })
+        assertTrue(result.badges.none { it.id == "manhwa_addict" })
+    }
+
+    @Test
+    fun `titles exclude zero community scores and non consumed entries`() {
+        val zeroScores = List(5) { entry(it + 1, weightedScore = 0) }
+        val zeroResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), zeroScores)
+        assertTrue(zeroResult.badges.none { it.id == "trash_enjoyer" })
+
+        val planning = List(5) {
+            entry(
+                it + 1,
+                listStatus = MediaListStatus.PLANNING,
+                progress = 0,
+                weightedScore = 50,
+            )
+        }
+        val planningResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), planning)
+        assertTrue(planningResult.badges.none { it.id == "trash_enjoyer" })
+
+        val consumed = List(5) { entry(it + 1, weightedScore = 50) }
+        val consumedResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), consumed)
+        val title = consumedResult.badges.first { it.id == "trash_enjoyer" }
+        assertEquals(100, title.metric)
+        assertEquals(
+            "100% of your consumed titles with nonzero community scores are rated 60 or lower",
+            title.description,
+        )
+    }
+
+    @Test
+    fun `scored studios require two scores and count only scored entries`() {
+        val entries = listOf(
+            entry(1, studios = listOf(studioA), score = 10.0),
+            entry(2, studios = listOf(studioB), score = 5.0),
+            entry(3, studios = listOf(studioB), score = 6.0),
+            entry(4, studios = listOf(studioB), score = 0.0),
+        )
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val studio = result.topScoredStudios.single()
+
+        assertEquals(studioB, studio.studio)
+        assertEquals(2, studio.entriesCount)
+        assertEquals(5.5, studio.userAverageScore, 0.001)
+    }
+
+    @Test
+    fun `country names are formatted without underscores`() {
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(entry(1, countryOfOrigin = CountryOfOrigin.SOUTH_KOREA)),
+        )
+
+        assertEquals("South Korea", result.topCountries.single().name)
+    }
+
+    @Test
+    fun `episode length falls back to base progress without repeats`() {
+        val entry = entry(1, progress = 37).copy(episodes = null, repeat = 2)
+
+        assertEquals(37, entry.episodeLength)
+    }
+
+    @Test
+    fun `longest completed uses media episodes and features the winner`() {
+        val rewatched = entry(
+            1,
+            title = "Rewatched",
+            progress = 24,
+            episodes = 24,
+            repeat = 1,
+            score = 10.0,
+        )
+        val longest = entry(
+            2,
+            title = "Longest",
+            progress = 12,
+            episodes = 100,
+            score = 1.0,
+        )
+        val manga = entry(3, type = MediaType.MANGA, progress = 500)
+        val zeroProgress = entry(4, progress = 0, episodes = 200)
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(rewatched, longest, manga, zeroProgress),
+        )
+        val badge = result.badges.first { it.id == "marathoner" }
+
+        assertEquals(listOf(2, 1), result.longestCompleted.map { it.mediaId })
+        assertEquals(100, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+        assertEquals("Longest completed series: 100 episodes", badge.description)
+    }
+
+    @Test
+    fun `completionist excludes zero progress entries`() {
+        val consumed = List(5) { entry(it + 1) }
+        val zeroProgress = entry(6, progress = 0)
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            consumed + zeroProgress,
+        )
+        val badge = result.badges.first { it.id == "completionist" }
+
+        assertEquals(5, badge.metric)
+    }
+
+    @Test
+    fun `rewatcher badge counts anime episodes only`() {
+        val anime = entry(1, progress = 12, repeat = 2)
+        val manga = entry(2, type = MediaType.MANGA, progress = 100, repeat = 2)
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), listOf(anime, manga))
+        val badge = result.badges.first { it.id == "rewatcher" }
+
+        assertEquals(24, badge.metric)
+    }
+
+    @Test
+    fun `manhwa badge requires consumed manga`() {
+        val entries = listOf(
+            entry(1, type = MediaType.MANGA, countryOfOrigin = CountryOfOrigin.SOUTH_KOREA),
+            entry(2, type = MediaType.ANIME, countryOfOrigin = CountryOfOrigin.SOUTH_KOREA),
+            entry(
+                3,
+                type = MediaType.MANGA,
+                listStatus = MediaListStatus.PLANNING,
+                progress = 0,
+                countryOfOrigin = CountryOfOrigin.SOUTH_KOREA,
+            ),
+        )
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val badge = result.badges.first { it.id == "manhwa_addict" }
+
+        assertEquals(1, badge.metric)
+        assertEquals(1, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `obscurity thresholds are configurable`() {
+        val thresholds = WrappedThresholds(
+            obscurity = WrappedObscurityThreshold(1_000, 500, 100, 500),
+        )
+        val entries = listOf(
+            entry(1, popularity = 1_000),
+            entry(2, popularity = 500),
+            entry(3, popularity = 100),
+            entry(4, popularity = 99),
+        )
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            thresholds = thresholds,
+        )
+
+        fun ids(bucket: ObscurityBucket) = result.obscurity.buckets
+            .first { it.bucket == bucket }
+            .entries
+            .map { it.mediaId }
+
+        assertEquals(listOf(1), ids(ObscurityBucket.MAINSTREAM))
+        assertEquals(listOf(2), ids(ObscurityBucket.NICHE))
+        assertEquals(listOf(3), ids(ObscurityBucket.OBSCURE))
+        assertEquals(listOf(4), ids(ObscurityBucket.YOU_WATCHED_WHAT))
+        assertEquals(2, result.obscurity.underCount)
+        assertEquals(50.0, result.obscurity.underPercent, 0.001)
+    }
+
+    @Test
+    fun `top rated ties do not use consumption units`() {
+        val longer = entry(1, title = "Zulu", progress = 100, score = 8.0)
+        val shorter = entry(2, title = "Alpha", progress = 1, score = 8.0)
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), listOf(longer, shorter))
+
+        assertEquals(listOf(2, 1), result.topRated.map { it.mediaId })
+    }
+
+    @Test
+    fun `fine tuner accepts half steps on the five point scale`() {
+        val entries = listOf(
+            entry(1, score = 7.5),
+            entry(2, score = 7.3),
+        )
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            scoreFormat = ScoreFormat.POINT_5,
+        )
+        val badge = result.badges.first { it.id == "fine_tuner" }
+
+        assertEquals(1, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `couch potato features the largest time investment`() {
+        val shorter = entry(1, progress = 24, durationPerEpisode = 24, score = 10.0)
+        val longer = entry(2, progress = 48, durationPerEpisode = 24, score = 1.0)
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), listOf(shorter, longer))
+        val badge = result.badges.first { it.id == "couch_potato" }
+
+        assertEquals(1, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `rewatcher features the most rewatched episodes`() {
+        val less = entry(1, progress = 12, repeat = 1, score = 10.0)
+        val more = entry(2, progress = 12, repeat = 2, score = 1.0)
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), listOf(less, more))
+        val badge = result.badges.first { it.id == "rewatcher" }
+
+        assertEquals(36, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `connoisseur features the score closest to the average`() {
+        val entries = List(3) { entry(it + 1, score = (it + 8).toDouble()) }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val badge = result.badges.first { it.id == "connoisseur" }
+
+        assertEquals(90, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `fine tuner features the largest off step distance`() {
+        val entries = listOf(
+            entry(1, score = 8.81),
+            entry(2, score = 7.35),
+        )
+
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            scoreFormat = ScoreFormat.POINT_10_DECIMAL,
+        )
+        val badge = result.badges.first { it.id == "fine_tuner" }
+
+        assertEquals(2, badge.metric)
+        assertEquals(2, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `backlog watcher features the oldest finished anime`() {
+        val entries = List(5) { index ->
+            val year = 2020 + index
+            recencyEntry(
+                mediaId = index + 1,
+                startedAt = LocalDate.of(2025, 6, 1),
+                mediaStartDate = LocalDate.of(year, 1, 1),
+                mediaEndDate = LocalDate.of(year, 3, 31),
+            ).copy(score = index.toDouble())
+        }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val badge = result.badges.first { it.id == "backlog_watcher" }
+
+        assertEquals(100, badge.metric)
+        assertEquals(1, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `keeping up features the most recent current watch`() {
+        val entries = List(5) { index ->
+            recencyEntry(
+                mediaId = index + 1,
+                startedAt = LocalDate.of(2025, 2, 1),
+                completedAt = LocalDate.of(2025, 5, index + 1),
+            ).copy(score = (5 - index).toDouble())
+        }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val badge = result.badges.first { it.id == "keeping_up_with_the_times" }
+
+        assertEquals(100, badge.metric)
+        assertEquals(5, badge.feature?.mediaId)
+    }
+
+    @Test
+    fun `titles feature the matching community score extreme`() {
+        val trashEntries = List(10) { index ->
+            entry(index + 1, weightedScore = if (index < 7) 50 + index else 90)
+        }
+        val trashResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), trashEntries)
+        val trash = trashResult.badges.first { it.id == "trash_enjoyer" }
+
+        assertEquals(70, trash.metric)
+        assertEquals(1, trash.feature?.mediaId)
+
+        val michelinEntries = List(10) { index ->
+            entry(index + 1, weightedScore = if (index < 7) 90 + index else 50)
+        }
+        val michelinResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), michelinEntries)
+        val michelin = michelinResult.badges.first { it.id == "michelin" }
+
+        assertEquals(70, michelin.metric)
+        assertEquals(7, michelin.feature?.mediaId)
     }
 
     @Test

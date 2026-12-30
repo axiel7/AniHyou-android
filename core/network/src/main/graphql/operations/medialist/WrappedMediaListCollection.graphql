@@ -5,11 +5,6 @@ query UserWrappedMediaList(
     $chunk: Int,
     $perChunk: Int
 ) {
-    User(id: $userId) {
-        mediaListOptions {
-            scoreFormat
-        }
-    }
     MediaListCollection(
         userId: $userId,
         type: $type,

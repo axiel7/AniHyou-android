@@ -5,8 +5,9 @@ import com.axiel7.anihyou.core.network.api.model.CountryOfOriginDto
 import com.axiel7.anihyou.core.network.api.model.toLocalDate
 import com.axiel7.anihyou.core.network.fragment.WrappedMediaListEntry
 import com.axiel7.anihyou.core.network.type.MediaType
+import com.axiel7.anihyou.core.network.type.ScoreFormat
 
-fun WrappedMediaListEntry.toWrappedEntry(): WrappedEntry? {
+fun WrappedMediaListEntry.toWrappedEntry(scoreFormat: ScoreFormat? = null): WrappedEntry? {
     val media = media ?: return null
     val basic = basicMediaListEntry
     val status = basic.status ?: return null
@@ -43,6 +44,7 @@ fun WrappedMediaListEntry.toWrappedEntry(): WrappedEntry? {
         progressVolumes = basic.progressVolumes,
         repeat = basic.repeat ?: 0,
         score = basic.score ?: 0.0,
+        scoreFormat = scoreFormat,
         weightedScore = media.weightedScore,
         popularity = media.popularity,
         mediaStatus = media.status,
