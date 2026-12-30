@@ -165,8 +165,6 @@ data class WrappedObscurityStat(
     val buckets: List<WrappedObscurityBucketStat> = emptyList(),
 )
 
-private const val RECENCY_MIN_SAMPLE = 5
-
 enum class EntryRecency { CURRENT, BACKLOG, UNKNOWN }
 
 fun entryRecency(entry: WrappedEntry): EntryRecency {
@@ -198,15 +196,6 @@ fun entryRecency(entry: WrappedEntry): EntryRecency {
     }
 }
 
-fun recencyPool(e: List<WrappedEntry>, want: EntryRecency): BadgeMeasure {
-    val recencies = e.map { entryRecency(it) }
-    val known = recencies.count { it != EntryRecency.UNKNOWN }
-    if (known < RECENCY_MIN_SAMPLE) return BadgeMeasure(0)
-
-    val pool = e.filterIndexed { i, _ -> recencies[i] == want }
-    return BadgeMeasure(pool.size * 100 / known, pool)
-}
-
 data class WrappedTotals(
     val entriesCount: Int = 0,
     val completedCount: Int = 0,
@@ -220,17 +209,6 @@ data class WrappedTotals(
     val rewatchedUnits: Int = 0,
     val scoredCount: Int = 0,
     val meanScore: Double = 0.0,
-)
-
-enum class WrappedBadgeTier { BRONZE, SILVER, GOLD, PLATINUM, DIAMOND }
-
-data class WrappedBadge(
-    val id: String,
-    val title: String,
-    val description: String,
-    val tier: WrappedBadgeTier?,
-    val metric: Int,
-    val feature: WrappedEntry?,
 )
 
 data class WrappedResult(
@@ -252,4 +230,5 @@ data class WrappedResult(
     val currentFraction: Double = 0.0,
     val obscurity: WrappedObscurityStat = WrappedObscurityStat(),
     val badges: List<WrappedBadge> = emptyList(),
+    val insights: List<WrappedInsight> = emptyList(),
 )

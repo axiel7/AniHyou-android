@@ -1,6 +1,8 @@
 package com.axiel7.anihyou.core.model.stats.wrapped
 
 import com.axiel7.anihyou.core.model.maxValue
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedObscurityThreshold
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedThresholds
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat

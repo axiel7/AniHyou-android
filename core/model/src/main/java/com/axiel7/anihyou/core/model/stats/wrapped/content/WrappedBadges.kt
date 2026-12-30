@@ -1,37 +1,30 @@
-package com.axiel7.anihyou.core.model.stats.wrapped
+package com.axiel7.anihyou.core.model.stats.wrapped.content
 
 import com.axiel7.anihyou.core.model.maxValue
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
+import com.axiel7.anihyou.core.model.stats.wrapped.BadgeMeasure
+import com.axiel7.anihyou.core.model.stats.wrapped.EntryRecency
+import com.axiel7.anihyou.core.model.stats.wrapped.WrappedBadgeDef
+import com.axiel7.anihyou.core.model.stats.wrapped.WrappedEntry
+import com.axiel7.anihyou.core.model.stats.wrapped.badgeTiers
+import com.axiel7.anihyou.core.model.stats.wrapped.distanceFromScoreStep
+import com.axiel7.anihyou.core.model.stats.wrapped.entryRecency
+import com.axiel7.anihyou.core.model.stats.wrapped.hasFineTunedScore
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
 import java.time.LocalDate
 import kotlin.math.abs
 
-data class BadgeMeasure(
-    val count: Int,
-    val pool: List<WrappedEntry> = emptyList(),
-    val enabled: Boolean = true,
-)
+private const val RECENCY_MIN_SAMPLE = 5
 
-data class WrappedBadgeTierDef(
-    val tier: WrappedBadgeTier,
-    val threshold: Int,
-)
+private fun recencyPool(entries: List<WrappedEntry>, want: EntryRecency): BadgeMeasure {
+    val recencies = entries.map { entryRecency(it) }
+    val known = recencies.count { it != EntryRecency.UNKNOWN }
+    if (known < RECENCY_MIN_SAMPLE) return BadgeMeasure(0)
 
-data class WrappedBadgeDef(
-    val id: String,
-    val title: String,
-    val description: String,
-    val tiers: List<WrappedBadgeTierDef>,
-    val measure: (result: WrappedResult, entries: List<WrappedEntry>, scoreFormat: ScoreFormat) -> BadgeMeasure,
-    val feature: (pool: List<WrappedEntry>) -> WrappedEntry? = { pool ->
-        pool.sortedByDescending { it.score }.take(3).randomOrNull()
-    },
-)
-
-private fun badgeTiers(thresholds: WrappedThreshold) = WrappedBadgeTier.entries.map { tier ->
-    WrappedBadgeTierDef(tier, thresholds[tier])
+    val pool = entries.filterIndexed { index, _ -> recencies[index] == want }
+    return BadgeMeasure(pool.size * 100 / known, pool)
 }
 
 //TODO: localize

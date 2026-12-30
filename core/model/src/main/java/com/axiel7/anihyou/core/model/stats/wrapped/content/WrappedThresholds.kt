@@ -1,4 +1,6 @@
-package com.axiel7.anihyou.core.model.stats.wrapped
+package com.axiel7.anihyou.core.model.stats.wrapped.content
+
+import com.axiel7.anihyou.core.model.stats.wrapped.WrappedBadgeTier
 
 data class WrappedThreshold(
     val bronze: Int,

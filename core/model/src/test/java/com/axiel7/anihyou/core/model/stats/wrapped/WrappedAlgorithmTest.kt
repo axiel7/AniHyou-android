@@ -2,6 +2,11 @@ package com.axiel7.anihyou.core.model.stats.wrapped
 
 import com.axiel7.anihyou.core.model.media.AnimeSeason
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedObscurityThreshold
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedThreshold
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedThresholds
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedTitleThreshold
+import com.axiel7.anihyou.core.model.stats.wrapped.content.defaultWrappedTitles
 import com.axiel7.anihyou.core.network.type.MediaFormat
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaSeason
@@ -167,6 +172,43 @@ class WrappedAlgorithmTest {
         )
         assertEquals("Studio B", result.topScoredStudios.first().studio.name)
         assertEquals(9.5, result.topScoredStudios.first().userAverageScore, 0.001)
+    }
+
+    @Test
+    fun `studio loyalty insight uses top studios and consumed entries`() {
+        val entries = listOf(
+            entry(1, title = "A1", studios = listOf(studioA), score = 7.0),
+            entry(2, title = "A2", studios = listOf(studioA), score = 9.0),
+            entry(3, title = "B1", studios = listOf(studioB), score = 8.0),
+            entry(4, title = "B2", studios = listOf(studioB), score = 6.0),
+            entry(
+                5,
+                studios = listOf(studioA),
+                listStatus = MediaListStatus.PLANNING,
+                progress = 0,
+            ),
+        )
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val insight = result.insights.single()
+
+        assertEquals("studio_loyalty", insight.id)
+        assertEquals("Studio Loyalty", insight.title)
+        assertEquals("50% of your consumed titles featured Studio A", insight.description)
+        assertEquals("A2", insight.feature?.title)
+    }
+
+    @Test
+    fun `studio loyalty insight is absent without a qualifying top studio`() {
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(
+                entry(1, studios = listOf(studioA)),
+                entry(2, studios = listOf(studioB)),
+            ),
+        )
+
+        assertTrue(result.insights.isEmpty())
     }
 
     // ranked badges

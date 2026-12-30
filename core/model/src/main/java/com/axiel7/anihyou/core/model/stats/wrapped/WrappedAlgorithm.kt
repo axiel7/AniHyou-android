@@ -1,5 +1,9 @@
 package com.axiel7.anihyou.core.model.stats.wrapped
 
+import com.axiel7.anihyou.core.model.stats.wrapped.content.WrappedThresholds
+import com.axiel7.anihyou.core.model.stats.wrapped.content.defaultWrappedBadges
+import com.axiel7.anihyou.core.model.stats.wrapped.content.defaultWrappedInsights
+import com.axiel7.anihyou.core.model.stats.wrapped.content.defaultWrappedTitles
 import com.axiel7.anihyou.core.network.type.ScoreFormat
 
 object WrappedAlgorithm {
@@ -49,7 +53,10 @@ object WrappedAlgorithm {
                 feature = def.feature(pool),
             )
         }
-        return partial.copy(badges = badges)
+        val insights = defaultWrappedInsights.mapNotNull { def ->
+            def.build(partial, entries)
+        }
+        return partial.copy(badges = badges, insights = insights)
     }
 
     fun periodLabel(period: WrappedPeriod) = when (period) {

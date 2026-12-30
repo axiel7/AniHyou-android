@@ -221,6 +221,14 @@ class WrappedIntegrationTest {
             printHottestTakes("HOTTEST TAKES UNDERRATED", wrapped.hottestTakesUnderrated)
 
 
+            h1("  INSIGHTS")
+            wrapped.insights.forEach { insight ->
+                val feature = insight.feature?.let { " — feat: ${it.title}" } ?: ""
+                println("  ${insight.title.padEnd(28)} ${insight.description}$feature")
+            }
+            if (wrapped.insights.isEmpty()) println("  (none)")
+            println()
+
             h1("  BADGES & TITLES")
             wrapped.badges.forEach { b ->
                 val kind = b.tier?.let { tier ->
