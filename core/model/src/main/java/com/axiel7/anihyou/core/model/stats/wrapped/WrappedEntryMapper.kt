@@ -22,6 +22,13 @@ fun WrappedMediaListEntry.toWrappedEntry(scoreFormat: ScoreFormat? = null): Wrap
         format = media.basicMediaDetails.format,
         listStatus = status,
         genres = media.genres.orEmpty().filterNotNull(),
+        tags = media.tags.orEmpty().filterNotNull().map {
+            WrappedTag(
+                id = it.id,
+                name = it.name,
+                rank = it.rank ?: 0,
+            )
+        },
         studios = media.studios?.nodes.orEmpty().filterNotNull().map {
             WrappedStudio(
                 id = it.id,
@@ -53,5 +60,6 @@ fun WrappedMediaListEntry.toWrappedEntry(scoreFormat: ScoreFormat? = null): Wrap
         startedAt = basic.startedAt?.fuzzyDate?.toLocalDate(),
         completedAt = basic.completedAt?.fuzzyDate?.toLocalDate(),
         updatedAtEpoch = basic.updatedAt?.toLong() ?: 0L,
+        createdAtEpoch = basic.createdAt?.toLong() ?: 0L,
     )
 }

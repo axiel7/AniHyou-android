@@ -39,22 +39,27 @@ object WrappedAlgorithm {
                 feature = def.feature(measure.pool),
             )
         } + defaultWrappedTitles(thresholds).mapNotNull { def ->
-            val communityScored = entries.filter { it.hasConsumed && (it.weightedScore ?: 0) > 0 }
-            if (communityScored.size < def.minSample) return@mapNotNull null
-            val pool = communityScored.filter { it.weightedScore!! in def.range }
-            val percent = pool.size * 100 / communityScored.size
-            if (percent < def.minPercent) return@mapNotNull null
+            val measure = def.measure(entries, format)
+            if (!measure.enabled) return@mapNotNull null
             WrappedBadge(
                 id = def.id,
                 title = def.title,
-                description = def.description(percent, def.range),
+                description = def.description(measure),
                 tier = null,
-                metric = percent,
-                feature = def.feature(pool),
+                metric = measure.count,
+                feature = def.feature(measure.pool),
             )
         }
-        val insights = defaultWrappedInsights.mapNotNull { def ->
-            def.build(partial, entries)
+        val insightContext = WrappedInsightContext(partial, entries, allEntries, format)
+        val insights = defaultWrappedInsights(thresholds).mapNotNull { def ->
+            val content = def.build(insightContext) ?: return@mapNotNull null
+            WrappedInsight(
+                id = def.id,
+                title = def.title,
+                description = content.description,
+                payload = content.payload,
+                feature = content.feature,
+            )
         }
         return partial.copy(badges = badges, insights = insights)
     }

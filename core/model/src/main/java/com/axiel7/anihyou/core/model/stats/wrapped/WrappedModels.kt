@@ -54,6 +54,8 @@ fun WrappedPeriod.contains(date: LocalDate?) =
 
 data class WrappedStudio(val id: Int, val name: String, val isAnimationStudio: Boolean)
 
+data class WrappedTag(val id: Int, val name: String, val rank: Int)
+
 data class WrappedEntry(
     val mediaId: Int,
     val title: String?,
@@ -82,6 +84,8 @@ data class WrappedEntry(
     val startedAt: LocalDate?,
     val completedAt: LocalDate?,
     val updatedAtEpoch: Long,        // seconds
+    val createdAtEpoch: Long = 0L,
+    val tags: List<WrappedTag> = emptyList(),
 ) {
     val consumedUnits: Int
         get() = ((progress ?: 0).takeIf { it > 0 } ?: (progressVolumes ?: 0)) * (repeat + 1)
@@ -103,6 +107,13 @@ data class WrappedEntry(
             startedAt?.let { return it }
             if (updatedAtEpoch == 0L) return null
             val instant: Instant = Instant.ofEpochSecond(updatedAtEpoch)
+            return instant.atZone(ZoneOffset.UTC).toLocalDate()
+        }
+
+    val createdAt: LocalDate?
+        get() {
+            if (createdAtEpoch == 0L) return null
+            val instant: Instant = Instant.ofEpochSecond(createdAtEpoch)
             return instant.atZone(ZoneOffset.UTC).toLocalDate()
         }
 }

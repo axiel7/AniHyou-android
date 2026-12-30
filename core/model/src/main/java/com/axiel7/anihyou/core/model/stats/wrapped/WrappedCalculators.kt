@@ -84,6 +84,7 @@ class TopStudiosCalculator : WrappedCalculator {
             .sortedWith(
                 compareByDescending<WrappedStudioStat> { it.entriesCount }
                     .thenBy { it.studio.name }
+                    .thenBy { it.studio.id }
             )
             .take(DEFAULT_TOP)
     }
@@ -108,6 +109,7 @@ class TopScoredStudiosCalculator : WrappedCalculator {
                 compareByDescending<WrappedStudioStat> { it.userAverageScore }
                     .thenByDescending { it.entriesCount }
                     .thenBy { it.studio.name }
+                    .thenBy { it.studio.id }
             )
             .take(DEFAULT_TOP)
     }

@@ -44,6 +44,11 @@ fragment WrappedMediaListEntry on MediaList {
         weightedScore
         popularity
         genres
+        tags {
+            id
+            name
+            rank
+        }
         studios {
             nodes {
                 id

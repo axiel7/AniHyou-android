@@ -31,6 +31,7 @@ class WrappedAlgorithmTest {
         format: MediaFormat? = null,
         listStatus: MediaListStatus = MediaListStatus.COMPLETED,
         genres: List<String> = emptyList(),
+        tags: List<WrappedTag> = emptyList(),
         studios: List<WrappedStudio> = emptyList(),
         countryOfOrigin: CountryOfOrigin? = CountryOfOrigin.JAPAN,
         weightedScore: Int? = 70,
@@ -55,6 +56,7 @@ class WrappedAlgorithmTest {
         format = format,
         listStatus = listStatus,
         genres = genres,
+        tags = tags,
         studios = studios,
         countryOfOrigin = countryOfOrigin,
         episodes = episodes ?: progress,
@@ -78,6 +80,8 @@ class WrappedAlgorithmTest {
 
     private val studioA = WrappedStudio(1, "Studio A", isAnimationStudio = true)
     private val studioB = WrappedStudio(2, "Studio B", isAnimationStudio = true)
+
+    private fun tag(id: Int, name: String, rank: Int = 100) = WrappedTag(id, name, rank)
 
     private fun recencyEntry(
         mediaId: Int = 0,
@@ -190,7 +194,7 @@ class WrappedAlgorithmTest {
         )
 
         val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
-        val insight = result.insights.single()
+        val insight = result.insights.single { it.id == "studio_loyalty" }
 
         assertEquals("studio_loyalty", insight.id)
         assertEquals("Studio Loyalty", insight.title)
@@ -208,7 +212,7 @@ class WrappedAlgorithmTest {
             ),
         )
 
-        assertTrue(result.insights.isEmpty())
+        assertTrue(result.insights.none { it.id == "studio_loyalty" })
     }
 
     // ranked badges
@@ -320,11 +324,110 @@ class WrappedAlgorithmTest {
 
         assertFalse(customResult.badges.any { it.id == "truck_kun" })
         assertFalse(customResult.badges.any { it.id == "trash_enjoyer" })
-        assertEquals(6, customTitle.minSample)
+        val measure = customTitle.measure(entries, ScoreFormat.POINT_10)
+        assertFalse(measure.enabled)
         assertEquals(
             "100% of your consumed titles with nonzero community scores are rated 50 or lower",
-            customTitle.description(100, customTitle.range),
+            customTitle.description(BadgeMeasure(count = 100)),
         )
+    }
+
+    @Test
+    fun `leading ladies excludes ambiguous tags and non anime entries`() {
+        val female = tag(1, "Female Protagonist")
+        val male = tag(2, "Male Protagonist")
+        val entries = listOf(
+            entry(1, tags = listOf(female)),
+            entry(2, tags = listOf(female)),
+            entry(3, tags = listOf(female)),
+            entry(4, tags = listOf(male)),
+            entry(5, tags = listOf(male)),
+            entry(6, tags = listOf(female, male)),
+            entry(7, tags = listOf(tag(3, "Ensemble Cast"))),
+            entry(8, type = MediaType.MANGA, tags = listOf(female)),
+        )
+
+        val title = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+            .badges.single { it.id == "leading_ladies" }
+
+        assertEquals(60, title.metric)
+        assertTrue(title.feature?.mediaId in setOf(1, 2, 3))
+    }
+
+    @Test
+    fun `leading ladies enforces rank sample and percentage thresholds`() {
+        val female = tag(1, "Female Protagonist")
+        val male = tag(2, "Male Protagonist")
+        val lowRank = List(3) {
+            entry(it + 1, tags = listOf(female.copy(rank = 49)))
+        } + List(2) {
+            entry(it + 10, tags = listOf(male))
+        }
+        val tooFew = List(2) {
+            entry(it + 1, tags = listOf(female))
+        } + entry(3, tags = listOf(male))
+        val belowPercent = List(4) {
+            entry(it + 1, tags = listOf(female))
+        } + List(3) {
+            entry(it + 10, tags = listOf(male))
+        }
+
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), lowRank)
+            .badges.none { it.id == "leading_ladies" })
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), tooFew)
+            .badges.none { it.id == "leading_ladies" })
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), belowPercent)
+            .badges.none { it.id == "leading_ladies" })
+    }
+
+    @Test
+    fun `ensemble and anti hero titles use anime tag percentages`() {
+        val ensemble = tag(1, "Ensemble Cast")
+        val multiple = tag(2, "Multiple Protagonists")
+        val antiHero = tag(3, "Anti-Hero Protagonist")
+        val drama = tag(4, "Drama")
+        val ensembleEntries = listOf(
+            entry(1, tags = listOf(ensemble)),
+            entry(2, tags = listOf(multiple)),
+            entry(3, tags = listOf(drama)),
+            entry(4, tags = listOf(drama)),
+            entry(5, tags = listOf(drama)),
+        ) + List(5) {
+            entry(it + 10, type = MediaType.MANGA, tags = listOf(ensemble))
+        }
+        val antiHeroEntries = List(2) {
+            entry(it + 1, tags = listOf(antiHero))
+        } + List(3) {
+            entry(it + 10, tags = listOf(drama))
+        } + List(5) {
+            entry(it + 20, type = MediaType.MANGA, tags = listOf(antiHero))
+        }
+
+        val ensembleResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), ensembleEntries)
+        val antiHeroResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), antiHeroEntries)
+
+        assertEquals(40, ensembleResult.badges.single { it.id == "ensemble_era" }.metric)
+        assertEquals(40, antiHeroResult.badges.single { it.id == "anti_hero_era" }.metric)
+    }
+
+    @Test
+    fun `tag titles enforce rank sample and percentage thresholds`() {
+        val ensemble = tag(1, "Ensemble Cast")
+        val drama = tag(2, "Drama")
+        val tooFew = List(4) { entry(it + 1, tags = listOf(ensemble)) }
+        val lowRank = List(5) {
+            entry(it + 1, tags = listOf(ensemble.copy(rank = 49)))
+        }
+        val belowPercent = listOf(entry(1, tags = listOf(ensemble))) + List(4) {
+            entry(it + 10, tags = listOf(drama))
+        }
+
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), tooFew)
+            .badges.none { it.id == "ensemble_era" })
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), lowRank)
+            .badges.none { it.id == "ensemble_era" })
+        assertTrue(WrappedAlgorithm.build(WrappedPeriod.Year(2025), belowPercent)
+            .badges.none { it.id == "ensemble_era" })
     }
 
     // hottest takes
