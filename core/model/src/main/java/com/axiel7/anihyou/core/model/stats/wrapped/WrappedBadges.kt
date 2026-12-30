@@ -20,19 +20,19 @@ data class WrappedBadgeDef(
     val measure: (result: WrappedResult, entries: List<WrappedEntry>, scoreFormat: ScoreFormat) -> BadgeMeasure,
 )
 
+private fun badgeTiers(thresholds: WrappedThreshold) = WrappedBadgeTier.entries.map { tier ->
+    WrappedBadgeTierDef(tier, thresholds[tier])
+}
+
 //TODO: localize
-val defaultWrappedBadges = listOf(
+val defaultWrappedBadges = defaultWrappedBadges(WrappedThresholds())
+
+fun defaultWrappedBadges(thresholds: WrappedThresholds) = listOf(
     WrappedBadgeDef(
         id = "truck_kun",
         title = "Truck-kun's Best Friend",
         description = "Watched %d isekai",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 3),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 10),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 25),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 50),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 100),
-        ),
+        tiers = badgeTiers(thresholds.truckKun),
         measure = { _, e, _ ->
             val pool = e.filter { "Isekai" in it.genres }
             BadgeMeasure(pool.size, pool)
@@ -42,13 +42,7 @@ val defaultWrappedBadges = listOf(
         id = "completionist",
         title = "Completionist",
         description = "Completed %d titles",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 5),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 15),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 30),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 60),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 120),
-        ),
+        tiers = badgeTiers(thresholds.completionist),
         measure = { r, _, _ ->
             BadgeMeasure(
                 count = r.totals.completedCount,
@@ -60,26 +54,14 @@ val defaultWrappedBadges = listOf(
         id = "couch_potato",
         title = "Certified Couch Potato",
         description = "%d days of anime watched",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 1),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 3),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 7),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 15),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 30),
-        ),
+        tiers = badgeTiers(thresholds.couchPotato),
         measure = { r, _, _ -> BadgeMeasure((r.totals.minutesWatched / 1440).toInt()) }
     ),
     WrappedBadgeDef(
         id = "marathoner",
         title = "Marathon Runner",
         description = "Longest completed series: %d episodes",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 12),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 24),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 50),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 100),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 200),
-        ),
+        tiers = badgeTiers(thresholds.marathoner),
         measure = { _, e, _ ->
             val completed = e.filter { it.listStatus == MediaListStatus.COMPLETED }
             val longest = completed.maxOfOrNull { it.consumedUnits } ?: 0
@@ -90,26 +72,14 @@ val defaultWrappedBadges = listOf(
         id = "rewatcher",
         title = "Once Is Never Enough",
         description = "%d episodes rewatched",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 1),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 12),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 50),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 150),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 400),
-        ),
+        tiers = badgeTiers(thresholds.rewatcher),
         measure = { r, _, _ -> BadgeMeasure(r.totals.rewatchedUnits) }
     ),
     WrappedBadgeDef(
         id = "critic",
         title = "The Critic",
         description = "Scored %d titles",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 5),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 15),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 40),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 80),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 150),
-        ),
+        tiers = badgeTiers(thresholds.critic),
         measure = { _, e, _ ->
             val pool = e.filter { it.score > 0 }
             BadgeMeasure(pool.size, pool)
@@ -119,13 +89,7 @@ val defaultWrappedBadges = listOf(
         id = "connoisseur",
         title = "Connoisseur",
         description = "Average score: %d%% of your scale",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 70),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 75),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 80),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 85),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 90),
-        ),
+        tiers = badgeTiers(thresholds.connoisseur),
         measure = { r, _, scoreFormat ->
             BadgeMeasure(((r.totals.meanScore / scoreFormat.maxValue()) * 100).toInt())
         }
@@ -134,13 +98,7 @@ val defaultWrappedBadges = listOf(
         id = "heartbreaker",
         title = "Heartbreaker",
         description = "Dropped %d titles",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 1),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 3),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 6),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 12),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 25),
-        ),
+        tiers = badgeTiers(thresholds.heartbreaker),
         measure = { _, e, _ ->
             val pool = e.filter { it.listStatus == MediaListStatus.DROPPED }
             BadgeMeasure(pool.size, pool)
@@ -150,13 +108,7 @@ val defaultWrappedBadges = listOf(
         id = "manhwa_addict",
         title = "Manhwa Addict",
         description = "Read %d Korean titles",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 1),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 5),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 15),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 30),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 60),
-        ),
+        tiers = badgeTiers(thresholds.manhwaAddict),
         measure = { _, e, _ ->
             val pool = e.filter { it.countryOfOrigin == CountryOfOrigin.SOUTH_KOREA }
             BadgeMeasure(pool.size, pool)
@@ -166,13 +118,7 @@ val defaultWrappedBadges = listOf(
         id = "fine_tuner",
         title = "The Fine Tuner",
         description = "Gave %d oddly precise scores",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 1),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 3),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 6),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 12),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 25),
-        ),
+        tiers = badgeTiers(thresholds.fineTuner),
         measure = { _, e, _ ->
             val pool = e.filter { it.hasFineTunedScore() }
             BadgeMeasure(pool.size, pool)
@@ -182,26 +128,14 @@ val defaultWrappedBadges = listOf(
         id = "backlog_watcher",
         title = "Backlog Watcher",
         description = "%d%% of your year was anime that finished airing long ago",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 50),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 60),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 75),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 85),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 95),
-        ),
+        tiers = badgeTiers(thresholds.backlogWatcher),
         measure = { _, e, _ -> recencyPool(e, EntryRecency.BACKLOG) }
     ),
     WrappedBadgeDef(
         id = "keeping_up_with_the_times",
         title = "Keeping Up With The Times",
         description = "%d%% of your year was watched while airing or shortly after",
-        tiers = listOf(
-            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 50),
-            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 60),
-            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 75),
-            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 85),
-            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 95),
-        ),
+        tiers = badgeTiers(thresholds.keepingUpWithTheTimes),
         measure = { _, e, _ -> recencyPool(e, EntryRecency.CURRENT) }
     ),
 )

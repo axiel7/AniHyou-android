@@ -244,6 +244,35 @@ class WrappedAlgorithmTest {
         assertFalse(result.badges.any { it.id == "michelin" })
     }
 
+    @Test
+    fun `custom thresholds override badge and title defaults`() {
+        val entries = List(5) {
+            entry(it + 1, genres = listOf("Isekai"), weightedScore = 50)
+        }
+        val defaultResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        assertTrue(defaultResult.badges.any { it.id == "truck_kun" })
+        assertTrue(defaultResult.badges.any { it.id == "trash_enjoyer" })
+
+        val thresholds = WrappedThresholds(
+            truckKun = WrappedThreshold(6, 10, 25, 50, 100),
+            trashEnjoyer = WrappedTitleThreshold(0, 50, 6, 70),
+        )
+        val customResult = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            entries,
+            thresholds = thresholds,
+        )
+        val customTitle = defaultWrappedTitles(thresholds).first()
+
+        assertFalse(customResult.badges.any { it.id == "truck_kun" })
+        assertFalse(customResult.badges.any { it.id == "trash_enjoyer" })
+        assertEquals(6, customTitle.minSample)
+        assertEquals(
+            "100% of what you watched scores 50 or lower",
+            customTitle.description(100, customTitle.range),
+        )
+    }
+
     // hottest takes
 
     private fun calculateHottestTakes(

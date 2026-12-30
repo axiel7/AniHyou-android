@@ -7,7 +7,8 @@ object WrappedAlgorithm {
     fun build(
         period: WrappedPeriod,
         allEntries: List<WrappedEntry>,
-        scoreFormat: ScoreFormat = ScoreFormat.POINT_10
+        scoreFormat: ScoreFormat = ScoreFormat.POINT_10,
+        thresholds: WrappedThresholds = WrappedThresholds(),
     ): WrappedResult {
         val entries = allEntries.filter { period.contains(it.watchDate) }
         val builder = WrappedResultBuilder(period)
@@ -16,7 +17,7 @@ object WrappedAlgorithm {
             .forEach { it.calculate(entries, builder) }
         val partial = builder.build()
 
-        val badges = defaultWrappedBadges.mapNotNull { def ->
+        val badges = defaultWrappedBadges(thresholds).mapNotNull { def ->
             val measure = def.measure(partial, entries, scoreFormat)
             val tierDef = def.tiers.lastOrNull { measure.count >= it.threshold } ?: return@mapNotNull null
             WrappedBadge(
@@ -27,7 +28,7 @@ object WrappedAlgorithm {
                 metric = measure.count,
                 feature = measure.pool.sortedByDescending { it.score }.take(3).randomOrNull(),
             )
-        } + defaultWrappedTitles.mapNotNull { def ->
+        } + defaultWrappedTitles(thresholds).mapNotNull { def ->
             val withAverage = entries.filter { it.weightedScore != null }
             if (withAverage.size < def.minSample) return@mapNotNull null
             val pool = withAverage.filter { it.weightedScore!! in def.range }
@@ -36,7 +37,7 @@ object WrappedAlgorithm {
             WrappedBadge(
                 id = def.id,
                 title = def.title,
-                description = def.description.format(percent),
+                description = def.description(percent, def.range),
                 tier = null,
                 metric = percent,
                 feature = pool.sortedByDescending { it.weightedScore }.take(3).randomOrNull(),
