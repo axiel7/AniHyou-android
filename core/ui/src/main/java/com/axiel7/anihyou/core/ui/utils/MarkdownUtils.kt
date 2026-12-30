@@ -28,9 +28,7 @@ object MarkdownUtils {
                 url.contains("embed/") -> url.substringAfter("embed/").substringBefore("?")
                 else -> url.substringAfterLast("/")
             }
-            //TODO: change when this is fixed https://github.com/mikepenz/multiplatform-markdown-renderer/issues/635
-            //"\n[![YouTube Video](https://img.youtube.com/vi/$videoId/hqdefault.jpg)](https://www.youtube.com/watch?v=$videoId)\n"
-            "[$url]($url)"
+            "\n[![YouTube Video](https://img.youtube.com/vi/$videoId/hqdefault.jpg)](https://www.youtube.com/watch?v=$videoId)\n"
         }
 
     private fun String.formatSpoilerTags() =
