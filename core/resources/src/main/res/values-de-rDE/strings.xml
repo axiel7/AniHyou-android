@@ -245,6 +245,10 @@
     <string name="airing_on_my_list">Veröffentlicht auf meiner Liste</string>
     <string name="airing_on_my_list_summary">Zeige nur bald ausgestrahlte Anime, die in deiner Liste stehen</string>
     <string name="follow">Folgen</string>
+    <string name="follow_request">Folgen anfragen</string>
+    <string name="cancel_follow_request">Folgen abbrechen</string>
+    <string name="profile_follow_request_privacy_info">Sende eine Folgen-Anfrage, bevor du das Profil ansehen kannst.</string>
+    <string name="profile_follow_request_pending_info">Folgen-Anfrage gesendet. Du kannst das Profil ansehen, sobald sie angenommen wird.</string>
     <string name="follows_you">Folgt dir</string>
     <string name="view_anime_list">Anime-Liste anzeigen</string>
     <string name="view_manga_list">Manga-Liste anzeigen</string>
@@ -680,6 +684,11 @@
     <string name="notification_activity_message">%s hat dir eine Nachricht gesendet.</string>
     <string name="notification_activity_mention">%s hat dich in einer Aktivität erwähnt.</string>
     <string name="notification_following">%s folgt dir jetzt.</string>
+    <string name="notification_following_request">%s möchte dir Folgen.</string>
+    <string name="notification_following_request_accept">%s hat deine Folgen-Anfrage angenommen.</string>
+    <string name="accept">Annehmen</string>
+    <string name="decline">Ablehnen</string>
+    <string name="send">Senden</string>
     <string name="notification_media_added">%s wurde kürzlich zur Website hinzugefügt.</string>
     <string name="notification_media_changed">Die Website-Daten für %s wurden aktualisiert</string>
     <string name="notification_media_deleted">%s würde von der Website gelöscht</string>
