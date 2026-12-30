@@ -39,6 +39,13 @@ fragment WrappedMediaListEntry on MediaList {
         countryOfOrigin
         season
         seasonYear
+        status
+        startDate {
+            ...FuzzyDate
+        }
+        endDate {
+            ...FuzzyDate
+        }
         weightedScore
         popularity
         genres

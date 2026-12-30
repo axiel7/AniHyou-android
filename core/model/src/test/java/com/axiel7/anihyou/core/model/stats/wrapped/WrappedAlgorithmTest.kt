@@ -2,8 +2,10 @@ package com.axiel7.anihyou.core.model.stats.wrapped
 
 import com.axiel7.anihyou.core.model.media.AnimeSeason
 import com.axiel7.anihyou.core.model.media.CountryOfOrigin
+import com.axiel7.anihyou.core.network.type.MediaFormat
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaSeason
+import com.axiel7.anihyou.core.network.type.MediaStatus
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
 import org.junit.Assert.assertEquals
@@ -30,8 +32,12 @@ class WrappedAlgorithmTest {
         durationPerEpisode: Int? = 24,
         repeat: Int = 0,
         score: Double = 0.0,
+        startedAt: LocalDate? = null,
         completedAt: LocalDate? = LocalDate.of(2025, 6, 15),
         popularity: Int? = null,
+        mediaStatus: MediaStatus? = null,
+        mediaStartDate: LocalDate? = null,
+        mediaEndDate: LocalDate? = null,
     ) = WrappedEntry(
         mediaId = mediaId,
         title = title,
@@ -51,15 +57,36 @@ class WrappedAlgorithmTest {
         progressVolumes = null,
         repeat = repeat,
         score = score,
-        startedAt = null,
+        startedAt = startedAt,
         completedAt = completedAt,
         updatedAtEpoch = 0L,
         weightedScore = weightedScore,
-        popularity = popularity
+        popularity = popularity,
+        mediaStatus = mediaStatus,
+        mediaStartDate = mediaStartDate,
+        mediaEndDate = mediaEndDate,
     )
 
     private val studioA = WrappedStudio(1, "Studio A", isAnimationStudio = true)
     private val studioB = WrappedStudio(2, "Studio B", isAnimationStudio = true)
+
+    private fun recencyEntry(
+        mediaId: Int = 0,
+        startedAt: LocalDate? = null,
+        completedAt: LocalDate? = LocalDate.of(2025, 6, 15),
+        mediaStartDate: LocalDate? = LocalDate.of(2025, 1, 1),
+        mediaEndDate: LocalDate? = LocalDate.of(2025, 3, 31),
+        mediaStatus: MediaStatus? = MediaStatus.FINISHED,
+        type: MediaType = MediaType.ANIME,
+    ) = entry(
+        mediaId = mediaId,
+        type = type,
+        startedAt = startedAt,
+        completedAt = completedAt,
+        mediaStatus = mediaStatus,
+        mediaStartDate = mediaStartDate,
+        mediaEndDate = mediaEndDate,
+    )
 
     // period
 
@@ -376,6 +403,167 @@ class WrappedAlgorithmTest {
         assertEquals(1, nonEmptyBuckets.size)
         assertEquals(4, nonEmptyBuckets.single().count)
         assertEquals(100.0, nonEmptyBuckets.single().percent, 0.001)
+    }
+
+    @Test
+    fun `recency accepts either user date inside the airing window`() {
+        val startedWhileAiring = recencyEntry(
+            mediaId = 1,
+            startedAt = LocalDate.of(2025, 2, 1),
+            completedAt = LocalDate.of(2025, 6, 15),
+        )
+        val completedDuringGrace = recencyEntry(
+            mediaId = 2,
+            startedAt = LocalDate.of(2025, 4, 1),
+            completedAt = LocalDate.of(2025, 4, 14),
+        )
+
+        assertEquals(EntryRecency.CURRENT, entryRecency(startedWhileAiring))
+        assertEquals(EntryRecency.CURRENT, entryRecency(completedDuringGrace))
+    }
+
+    @Test
+    fun `recency marks backlog when every user date is after the grace period`() {
+        val backlog = recencyEntry(
+            startedAt = LocalDate.of(2025, 6, 1),
+            completedAt = LocalDate.of(2025, 6, 15),
+        )
+        val dayAfterGrace = recencyEntry(
+            startedAt = LocalDate.of(2025, 4, 15),
+            completedAt = LocalDate.of(2025, 4, 15),
+        )
+
+        assertEquals(EntryRecency.BACKLOG, entryRecency(backlog))
+        assertEquals(EntryRecency.BACKLOG, entryRecency(dayAfterGrace))
+    }
+
+    @Test
+    fun `recency rejects inconsistent or unusable dates`() {
+        val beforeRelease = recencyEntry(
+            startedAt = LocalDate.of(2024, 12, 1),
+            completedAt = LocalDate.of(2024, 12, 15),
+        )
+        val splitAroundWindow = recencyEntry(
+            startedAt = LocalDate.of(2024, 12, 1),
+            completedAt = LocalDate.of(2025, 6, 15),
+        )
+        val invalidMediaWindow = recencyEntry(
+            mediaStartDate = LocalDate.of(2025, 3, 31),
+            mediaEndDate = LocalDate.of(2025, 1, 1),
+        )
+
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(beforeRelease))
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(splitAroundWindow))
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(invalidMediaWindow))
+    }
+
+    @Test
+    fun `recency handles releasing anime and movies without end dates`() {
+        val releasing = recencyEntry(
+            startedAt = LocalDate.of(2025, 2, 1),
+            mediaStatus = MediaStatus.RELEASING,
+            mediaEndDate = null,
+        )
+        val releasingBeforeStart = recencyEntry(
+            startedAt = LocalDate.of(2024, 12, 1),
+            completedAt = null,
+            mediaStatus = MediaStatus.RELEASING,
+            mediaEndDate = null,
+        )
+        val movieCurrent = recencyEntry(
+            completedAt = LocalDate.of(2025, 1, 20),
+            mediaStartDate = LocalDate.of(2025, 1, 10),
+            mediaEndDate = null,
+        ).copy(format = MediaFormat.MOVIE)
+        val movieBacklog = recencyEntry(
+            completedAt = LocalDate.of(2025, 6, 15),
+            mediaStartDate = LocalDate.of(2025, 1, 10),
+            mediaEndDate = null,
+        ).copy(format = MediaFormat.MOVIE)
+
+        assertEquals(EntryRecency.CURRENT, entryRecency(releasing))
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(releasingBeforeStart))
+        assertEquals(EntryRecency.CURRENT, entryRecency(movieCurrent))
+        assertEquals(EntryRecency.BACKLOG, entryRecency(movieBacklog))
+    }
+
+    @Test
+    fun `recency excludes manga and missing dates`() {
+        val manga = recencyEntry(
+            startedAt = LocalDate.of(2025, 2, 1),
+            type = MediaType.MANGA,
+        )
+        val missingMediaEnd = recencyEntry(
+            startedAt = LocalDate.of(2025, 2, 1),
+            mediaEndDate = null,
+        )
+        val missingUserDates = recencyEntry(startedAt = null, completedAt = null)
+
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(manga))
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(missingMediaEnd))
+        assertEquals(EntryRecency.UNKNOWN, entryRecency(missingUserDates))
+    }
+
+    @Test
+    fun `recency calculator exposes sample size and percentages`() {
+        val entries = listOf(
+            recencyEntry(1, startedAt = LocalDate.of(2025, 2, 1)),
+            recencyEntry(
+                2,
+                startedAt = LocalDate.of(2025, 4, 1),
+                completedAt = LocalDate.of(2025, 4, 10),
+            ),
+            recencyEntry(3, startedAt = LocalDate.of(2025, 6, 1)),
+            recencyEntry(4, type = MediaType.MANGA),
+            recencyEntry(5, startedAt = null, completedAt = null),
+        )
+        val builder = WrappedResultBuilder(WrappedPeriod.Year(2025))
+
+        RecencyCalculator().calculate(entries, builder)
+        val result = builder.build()
+
+        assertEquals(3, result.recencySampleSize)
+        assertEquals(200.0 / 3.0, result.currentFraction, 0.001)
+        assertEquals(100.0 / 3.0, result.backlogFraction, 0.001)
+    }
+
+    @Test
+    fun `recency badges require five known anime and format percent once`() {
+        val fourEntries = List(4) {
+            recencyEntry(it + 1, startedAt = LocalDate.of(2025, 2, 1))
+        }
+        val fourResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), fourEntries)
+        assertTrue(fourResult.badges.none { it.id == "keeping_up_with_the_times" })
+
+        val fiveEntries = List(5) {
+            recencyEntry(it + 1, startedAt = LocalDate.of(2025, 2, 1))
+        }
+        val fiveResult = WrappedAlgorithm.build(WrappedPeriod.Year(2025), fiveEntries)
+        val badge = fiveResult.badges.first { it.id == "keeping_up_with_the_times" }
+
+        assertEquals(5, fiveResult.recencySampleSize)
+        assertEquals(100.0, fiveResult.currentFraction, 0.001)
+        assertEquals(0.0, fiveResult.backlogFraction, 0.001)
+        assertEquals(WrappedBadgeTier.DIAMOND, badge.tier)
+        assertEquals(100, badge.metric)
+        assertEquals(
+            "100% of your year was watched while airing or shortly after",
+            badge.description,
+        )
+    }
+
+    @Test
+    fun `backlog badge is reachable with five known anime`() {
+        val entries = List(5) {
+            recencyEntry(it + 1, startedAt = LocalDate.of(2025, 6, 1))
+        }
+
+        val result = WrappedAlgorithm.build(WrappedPeriod.Year(2025), entries)
+        val badge = result.badges.first { it.id == "backlog_watcher" }
+
+        assertEquals(100, badge.metric)
+        assertEquals(WrappedBadgeTier.DIAMOND, badge.tier)
+        assertTrue(result.badges.none { it.id == "keeping_up_with_the_times" })
     }
 
 }

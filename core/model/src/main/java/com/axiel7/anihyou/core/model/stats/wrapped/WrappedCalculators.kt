@@ -161,11 +161,15 @@ class LongestCompletedCalculator : WrappedCalculator {
 }
 
 class RecencyCalculator : WrappedCalculator {
-    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+    override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
         val recencies = entries.map { entryRecency(it) }
-        val known = recencies.count { it != EntryRecency.UNKNOWN }.coerceAtLeast(1)
-        b.backlogFraction = 100.0 * recencies.count { it == EntryRecency.BACKLOG } / known
-        b.currentFraction = 100.0 * recencies.count { it == EntryRecency.CURRENT } / known
+        val known = recencies.count { it != EntryRecency.UNKNOWN }
+
+        builder.recencySampleSize = known
+        builder.backlogFraction = if (known == 0) 0.0 else
+            100.0 * recencies.count { it == EntryRecency.BACKLOG } / known
+        builder.currentFraction = if (known == 0) 0.0 else
+            100.0 * recencies.count { it == EntryRecency.CURRENT } / known
     }
 }
 

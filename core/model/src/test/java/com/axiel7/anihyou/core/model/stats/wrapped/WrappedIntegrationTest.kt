@@ -186,6 +186,16 @@ class WrappedIntegrationTest {
             }
             line()
 
+            println("  RECENCY")
+            if (wrapped.recencySampleSize == 0) {
+                println("  NO CLASSIFIABLE ANIME")
+            } else {
+                println("  Known anime    ${wrapped.recencySampleSize}")
+                println("  Current        ${"%.1f".format(wrapped.currentFraction)}%")
+                println("  Backlog        ${"%.1f".format(wrapped.backlogFraction)}%")
+            }
+            line()
+
             // if ScoreFormat is POINT_3 it outputs empty lists because it's too inaccurate
             fun printHottestTakes(label: String, takes: List<HottestTakesStat>) {
                 println("  $label")

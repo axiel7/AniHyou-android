@@ -194,7 +194,7 @@ val defaultWrappedBadges = listOf(
     WrappedBadgeDef(
         id = "keeping_up_with_the_times",
         title = "Keeping Up With The Times",
-        description = "%d%% %% of your year was watched while airing or shortly after",
+        description = "%d%% of your year was watched while airing or shortly after",
         tiers = listOf(
             WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 50),
             WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 60),

@@ -80,6 +80,7 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
     var hottestTakesUnderrated: List<HottestTakesStat> = emptyList()
         internal set
 
+    var recencySampleSize: Int = 0
     var backlogFraction: Double = 0.0
     var currentFraction: Double = 0.0
 
@@ -100,6 +101,9 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
         hottestTakesUnderrated = hottestTakesUnderrated,
         mostRewatched = mostRewatched,
         longestCompleted = longestCompleted,
+        recencySampleSize = recencySampleSize,
+        backlogFraction = backlogFraction,
+        currentFraction = currentFraction,
         obscurity = obscurity,
     )
 }

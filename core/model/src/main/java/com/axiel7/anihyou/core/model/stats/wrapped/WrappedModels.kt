@@ -6,6 +6,7 @@ import com.axiel7.anihyou.core.network.type.MediaFormat
 import com.axiel7.anihyou.core.network.type.MediaListStatus
 import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.MediaSeason
+import com.axiel7.anihyou.core.network.type.MediaStatus
 import com.axiel7.anihyou.core.model.media.endMonth
 import com.axiel7.anihyou.core.model.media.startMonth
 import java.time.Instant
@@ -73,6 +74,9 @@ data class WrappedEntry(
     val score: Double,
     val weightedScore: Int?,
     val popularity: Int?,
+    val mediaStatus: MediaStatus?,
+    val mediaStartDate: LocalDate?,
+    val mediaEndDate: LocalDate?,
     val startedAt: LocalDate?,
     val completedAt: LocalDate?,
     val updatedAtEpoch: Long,        // seconds
@@ -153,22 +157,44 @@ data class WrappedObscurityStat(
     val buckets: List<WrappedObscurityBucketStat> = emptyList(),
 )
 
+private const val RECENCY_MIN_SAMPLE = 5
+
 enum class EntryRecency { CURRENT, BACKLOG, UNKNOWN }
 
 fun entryRecency(entry: WrappedEntry): EntryRecency {
-    val watched = entry.watchDate ?: return EntryRecency.UNKNOWN
-    val start = entry.startedAt ?: return EntryRecency.UNKNOWN
-    val end = entry.completedAt ?: start
+    if (entry.type != MediaType.ANIME) return EntryRecency.UNKNOWN
+
+    val watchDates = listOfNotNull(entry.startedAt, entry.completedAt).distinct()
+    val mediaStart = entry.mediaStartDate ?: return EntryRecency.UNKNOWN
+    if (watchDates.isEmpty()) return EntryRecency.UNKNOWN
+
+    if (entry.mediaStatus == MediaStatus.RELEASING) {
+        return if (watchDates.any { !it.isBefore(mediaStart) }) {
+            EntryRecency.CURRENT
+        } else {
+            EntryRecency.UNKNOWN
+        }
+    }
+
+    val mediaEnd = entry.mediaEndDate
+        ?: mediaStart.takeIf { entry.format == MediaFormat.MOVIE }
+        ?: return EntryRecency.UNKNOWN
+    if (mediaEnd.isBefore(mediaStart)) return EntryRecency.UNKNOWN
+
+    val currentEnd = mediaEnd.plusWeeks(2)
     return when {
-        watched < start -> EntryRecency.UNKNOWN
-        watched <= end.plusWeeks(2) -> EntryRecency.CURRENT
-        else -> EntryRecency.BACKLOG
+        watchDates.any { !it.isBefore(mediaStart) && !it.isAfter(currentEnd) } ->
+            EntryRecency.CURRENT
+        watchDates.all { it.isAfter(currentEnd) } -> EntryRecency.BACKLOG
+        else -> EntryRecency.UNKNOWN
     }
 }
 
 fun recencyPool(e: List<WrappedEntry>, want: EntryRecency): BadgeMeasure {
     val recencies = e.map { entryRecency(it) }
-    val known = recencies.count { it != EntryRecency.UNKNOWN }.coerceAtLeast(1)
+    val known = recencies.count { it != EntryRecency.UNKNOWN }
+    if (known < RECENCY_MIN_SAMPLE) return BadgeMeasure(0)
+
     val pool = e.filterIndexed { i, _ -> recencies[i] == want }
     return BadgeMeasure(pool.size * 100 / known, pool)
 }
@@ -213,6 +239,9 @@ data class WrappedResult(
     val hottestTakesUnderrated: List<HottestTakesStat> = emptyList(),
     val mostRewatched: List<WrappedEntry> = emptyList(),
     val longestCompleted: List<WrappedEntry> = emptyList(),
+    val recencySampleSize: Int = 0,
+    val backlogFraction: Double = 0.0,
+    val currentFraction: Double = 0.0,
     val obscurity: WrappedObscurityStat = WrappedObscurityStat(),
     val badges: List<WrappedBadge> = emptyList(),
 )
