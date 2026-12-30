@@ -80,6 +80,9 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
     var hottestTakesUnderrated: List<HottestTakesStat> = emptyList()
         internal set
 
+    var backlogFraction: Double = 0.0
+    var currentFraction: Double = 0.0
+
     fun build() = WrappedResult(
         period = period,
         periodLabel = WrappedAlgorithm.periodLabel(period),

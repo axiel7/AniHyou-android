@@ -178,4 +178,30 @@ val defaultWrappedBadges = listOf(
             BadgeMeasure(pool.size, pool)
         }
     ),
+    WrappedBadgeDef(
+        id = "backlog_watcher",
+        title = "Backlog Watcher",
+        description = "%d%% of your year was anime that finished airing long ago",
+        tiers = listOf(
+            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 50),
+            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 60),
+            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 75),
+            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 85),
+            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 95),
+        ),
+        measure = { _, e, _ -> recencyPool(e, EntryRecency.BACKLOG) }
+    ),
+    WrappedBadgeDef(
+        id = "keeping_up_with_the_times",
+        title = "Keeping Up With The Times",
+        description = "%d%% %% of your year was watched while airing or shortly after",
+        tiers = listOf(
+            WrappedBadgeTierDef(WrappedBadgeTier.BRONZE, 50),
+            WrappedBadgeTierDef(WrappedBadgeTier.SILVER, 60),
+            WrappedBadgeTierDef(WrappedBadgeTier.GOLD, 75),
+            WrappedBadgeTierDef(WrappedBadgeTier.PLATINUM, 85),
+            WrappedBadgeTierDef(WrappedBadgeTier.DIAMOND, 95),
+        ),
+        measure = { _, e, _ -> recencyPool(e, EntryRecency.CURRENT) }
+    ),
 )

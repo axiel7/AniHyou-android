@@ -129,6 +129,26 @@ fun hotTakeTier(delta: Double): HotTakeTier = when {
     else -> HotTakeTier.LUKEWARM
 }
 
+enum class EntryRecency { CURRENT, BACKLOG, UNKNOWN }
+
+fun entryRecency(entry: WrappedEntry): EntryRecency {
+    val watched = entry.watchDate ?: return EntryRecency.UNKNOWN
+    val start = entry.startedAt ?: return EntryRecency.UNKNOWN
+    val end = entry.completedAt ?: start
+    return when {
+        watched < start -> EntryRecency.UNKNOWN
+        watched <= end.plusWeeks(2) -> EntryRecency.CURRENT
+        else -> EntryRecency.BACKLOG
+    }
+}
+
+fun recencyPool(e: List<WrappedEntry>, want: EntryRecency): BadgeMeasure {
+    val recencies = e.map { entryRecency(it) }
+    val known = recencies.count { it != EntryRecency.UNKNOWN }.coerceAtLeast(1)
+    val pool = e.filterIndexed { i, _ -> recencies[i] == want }
+    return BadgeMeasure(pool.size * 100 / known, pool)
+}
+
 data class WrappedTotals(
     val entriesCount: Int = 0,
     val completedCount: Int = 0,

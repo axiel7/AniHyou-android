@@ -21,6 +21,7 @@ val defaultWrappedCalculators = listOf(
     TopRatedCalculator(),
     MostRewatchedCalculator(),
     LongestCompletedCalculator(),
+    RecencyCalculator()
 )
 
 fun formatDependantCalculators(scoreFormat: ScoreFormat): List<WrappedCalculator> =
@@ -155,6 +156,15 @@ class LongestCompletedCalculator : WrappedCalculator {
             .filter { it.listStatus == MediaListStatus.COMPLETED }
             .sortedByDescending { it.consumedUnits }
             .take(DEFAULT_TOP)
+    }
+}
+
+class RecencyCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, b: WrappedResultBuilder) {
+        val recencies = entries.map { entryRecency(it) }
+        val known = recencies.count { it != EntryRecency.UNKNOWN }.coerceAtLeast(1)
+        b.backlogFraction = 100.0 * recencies.count { it == EntryRecency.BACKLOG } / known
+        b.currentFraction = 100.0 * recencies.count { it == EntryRecency.CURRENT } / known
     }
 }
 
