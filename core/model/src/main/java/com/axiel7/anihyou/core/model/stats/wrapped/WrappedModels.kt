@@ -72,6 +72,7 @@ data class WrappedEntry(
     val repeat: Int,
     val score: Double,
     val weightedScore: Int?,
+    val popularity: Int?,
     val startedAt: LocalDate?,
     val completedAt: LocalDate?,
     val updatedAtEpoch: Long,        // seconds
@@ -128,6 +129,29 @@ fun hotTakeTier(delta: Double): HotTakeTier = when {
     abs(delta) >= 30 -> HotTakeTier.MILD
     else -> HotTakeTier.LUKEWARM
 }
+
+enum class ObscurityBucket(val label: String) {
+    MAINSTREAM("Mainstream"),
+    NICHE("Niche"),
+    OBSCURE("Obscure"),
+    YOU_WATCHED_WHAT("You watched WHAT?")
+}
+
+data class WrappedObscurityBucketStat(
+    val bucket: ObscurityBucket,
+    val entries: List<WrappedEntry>,
+    val percent: Double,
+) {
+    val count: Int
+        get() = entries.size
+}
+
+data class WrappedObscurityStat(
+    val sampleSize: Int = 0,
+    val under10kCount: Int = 0,
+    val under10kPercent: Double = 0.0,
+    val buckets: List<WrappedObscurityBucketStat> = emptyList(),
+)
 
 enum class EntryRecency { CURRENT, BACKLOG, UNKNOWN }
 
@@ -189,5 +213,6 @@ data class WrappedResult(
     val hottestTakesUnderrated: List<HottestTakesStat> = emptyList(),
     val mostRewatched: List<WrappedEntry> = emptyList(),
     val longestCompleted: List<WrappedEntry> = emptyList(),
+    val obscurity: WrappedObscurityStat = WrappedObscurityStat(),
     val badges: List<WrappedBadge> = emptyList(),
 )

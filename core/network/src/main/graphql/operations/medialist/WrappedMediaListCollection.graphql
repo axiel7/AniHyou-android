@@ -40,6 +40,7 @@ fragment WrappedMediaListEntry on MediaList {
         season
         seasonYear
         weightedScore
+        popularity
         genres
         studios {
             nodes {

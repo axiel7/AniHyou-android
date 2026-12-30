@@ -169,6 +169,23 @@ class WrappedIntegrationTest {
             printTop("MOST REWATCHED", wrapped.mostRewatched) { "x${it.repeat}" }
             printTop("LONGEST COMPLETED", wrapped.longestCompleted) { "${it.consumedUnits} eps" }
 
+            println("  OBSCURITY")
+            if (wrapped.obscurity.sampleSize == 0) {
+                println("  NO POPULARITY DATA")
+            } else {
+                println(
+                    "  Under 10k popularity: ${wrapped.obscurity.under10kCount}/${wrapped.obscurity.sampleSize} " +
+                            "(${"%.1f".format(wrapped.obscurity.under10kPercent)}%)"
+                )
+                wrapped.obscurity.buckets.forEach { stat ->
+                    println(
+                        "  ${stat.bucket.label.padEnd(20)} ${stat.count} entries " +
+                                "(${"%.1f".format(stat.percent)}%)"
+                    )
+                }
+            }
+            line()
+
             // if ScoreFormat is POINT_3 it outputs empty lists because it's too inaccurate
             fun printHottestTakes(label: String, takes: List<HottestTakesStat>) {
                 println("  $label")

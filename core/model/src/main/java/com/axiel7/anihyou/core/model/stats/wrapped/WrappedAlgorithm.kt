@@ -83,6 +83,9 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
     var backlogFraction: Double = 0.0
     var currentFraction: Double = 0.0
 
+    var obscurity = WrappedObscurityStat()
+        internal set
+
     fun build() = WrappedResult(
         period = period,
         periodLabel = WrappedAlgorithm.periodLabel(period),
@@ -97,5 +100,6 @@ class WrappedResultBuilder internal constructor(val period: WrappedPeriod) {
         hottestTakesUnderrated = hottestTakesUnderrated,
         mostRewatched = mostRewatched,
         longestCompleted = longestCompleted,
+        obscurity = obscurity,
     )
 }

@@ -21,7 +21,8 @@ val defaultWrappedCalculators = listOf(
     TopRatedCalculator(),
     MostRewatchedCalculator(),
     LongestCompletedCalculator(),
-    RecencyCalculator()
+    RecencyCalculator(),
+    ObscurityCalculator(),
 )
 
 fun formatDependantCalculators(scoreFormat: ScoreFormat): List<WrappedCalculator> =
@@ -196,5 +197,63 @@ class HottestTakesCalculator(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10
             .sortedByDescending { it.difference }.take(DEFAULT_TOP)
         builder.hottestTakesOverrated = hottestTakes.filter { it.difference < 0 }
             .sortedBy { it.difference }.take(DEFAULT_TOP)
+    }
+}
+
+class ObscurityCalculator : WrappedCalculator {
+    override fun calculate(entries: List<WrappedEntry>, builder: WrappedResultBuilder) {
+        val known = entries.mapNotNull { entry ->
+            entry.popularity?.let { popularity -> entry to popularity }
+        }
+
+        if (known.isEmpty()) {
+            builder.obscurity = WrappedObscurityStat()
+            return
+        }
+
+        // Mid-rank percentiles: equal popularity values receive equal percentiles.
+        val popularityCounts = known.groupingBy { it.second }.eachCount()
+        var lowerCount = 0
+
+        val percentileByPopularity = popularityCounts.keys
+            .sorted()
+            .associateWith { popularity ->
+                val equalCount = popularityCounts.getValue(popularity)
+                val percentile = (lowerCount + equalCount / 2.0) / known.size
+                lowerCount += equalCount
+                percentile
+            }
+
+        val entriesByBucket = known.groupBy { (_, popularity) ->
+            val percentile = percentileByPopularity.getValue(popularity)
+
+            when {
+                percentile >= 0.75 -> ObscurityBucket.MAINSTREAM
+                percentile >= 0.50 -> ObscurityBucket.NICHE
+                percentile >= 0.25 -> ObscurityBucket.OBSCURE
+                else -> ObscurityBucket.YOU_WATCHED_WHAT
+            }
+        }
+
+        val buckets = ObscurityBucket.entries.map { bucket ->
+            val bucketEntries = entriesByBucket[bucket]
+                .orEmpty()
+                .map { it.first }
+
+            WrappedObscurityBucketStat(
+                bucket = bucket,
+                entries = bucketEntries,
+                percent = 100.0 * bucketEntries.size / known.size,
+            )
+        }
+
+        val under10kCount = known.count { it.second < 10_000 }
+
+        builder.obscurity = WrappedObscurityStat(
+            sampleSize = known.size,
+            under10kCount = under10kCount,
+            under10kPercent = 100.0 * under10kCount / known.size,
+            buckets = buckets,
+        )
     }
 }

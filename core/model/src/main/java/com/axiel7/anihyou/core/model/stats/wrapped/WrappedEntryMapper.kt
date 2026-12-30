@@ -44,6 +44,7 @@ fun WrappedMediaListEntry.toWrappedEntry(): WrappedEntry? {
         repeat = basic.repeat ?: 0,
         score = basic.score ?: 0.0,
         weightedScore = media.weightedScore,
+        popularity = media.popularity,
         startedAt = basic.startedAt?.fuzzyDate?.toLocalDate(),
         completedAt = basic.completedAt?.fuzzyDate?.toLocalDate(),
         updatedAtEpoch = basic.updatedAt?.toLong() ?: 0L,

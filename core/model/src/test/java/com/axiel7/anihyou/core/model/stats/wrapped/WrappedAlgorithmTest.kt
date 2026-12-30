@@ -31,6 +31,7 @@ class WrappedAlgorithmTest {
         repeat: Int = 0,
         score: Double = 0.0,
         completedAt: LocalDate? = LocalDate.of(2025, 6, 15),
+        popularity: Int? = null,
     ) = WrappedEntry(
         mediaId = mediaId,
         title = title,
@@ -54,6 +55,7 @@ class WrappedAlgorithmTest {
         completedAt = completedAt,
         updatedAtEpoch = 0L,
         weightedScore = weightedScore,
+        popularity = popularity
     )
 
     private val studioA = WrappedStudio(1, "Studio A", isAnimationStudio = true)
@@ -317,4 +319,63 @@ class WrappedAlgorithmTest {
         assertEquals(listOf(4), result.hottestTakesUnderrated.map { it.media.mediaId })
         assertTrue(result.hottestTakesOverrated.isEmpty())
     }
+
+    //obscurity
+    @Test
+    fun `obscurity splits distinct popularity values into quartiles`() {
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(
+                entry(1, popularity = 1_000),
+                entry(2, popularity = 5_000),
+                entry(3, popularity = 20_000),
+                entry(4, popularity = 100_000),
+            )
+        )
+
+        fun ids(bucket: ObscurityBucket) = result.obscurity.buckets
+            .first { it.bucket == bucket }
+            .entries
+            .map { it.mediaId }
+
+        assertEquals(4, result.obscurity.sampleSize)
+        assertEquals(2, result.obscurity.under10kCount)
+        assertEquals(50.0, result.obscurity.under10kPercent, 0.001)
+
+        assertEquals(listOf(4), ids(ObscurityBucket.MAINSTREAM))
+        assertEquals(listOf(3), ids(ObscurityBucket.NICHE))
+        assertEquals(listOf(2), ids(ObscurityBucket.OBSCURE))
+        assertEquals(listOf(1), ids(ObscurityBucket.YOU_WATCHED_WHAT))
+    }
+
+    @Test
+    fun `obscurity ignores missing popularity and uses strict under 10k threshold`() {
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            listOf(
+                entry(1, popularity = null),
+                entry(2, popularity = 9_999),
+                entry(3, popularity = 10_000),
+            )
+        )
+
+        assertEquals(2, result.obscurity.sampleSize)
+        assertEquals(1, result.obscurity.under10kCount)
+        assertEquals(50.0, result.obscurity.under10kPercent, 0.001)
+    }
+
+    @Test
+    fun `obscurity keeps equal popularity values in the same bucket`() {
+        val result = WrappedAlgorithm.build(
+            WrappedPeriod.Year(2025),
+            List(4) { entry(it + 1, popularity = 5_000) }
+        )
+
+        val nonEmptyBuckets = result.obscurity.buckets.filter { it.count > 0 }
+
+        assertEquals(1, nonEmptyBuckets.size)
+        assertEquals(4, nonEmptyBuckets.single().count)
+        assertEquals(100.0, nonEmptyBuckets.single().percent, 0.001)
+    }
+
 }
