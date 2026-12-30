@@ -12,7 +12,7 @@ union ActivityUnion = ListActivity | MessageActivity | TextActivity
 union LikeableUnion = ActivityReply | ListActivity | MessageActivity | TextActivity | Thread | ThreadComment
 
 "Notification union type"
-union NotificationUnion = ActivityLikeNotification | ActivityMentionNotification | ActivityMessageNotification | ActivityReplyLikeNotification | ActivityReplyNotification | ActivityReplySubscribedNotification | AiringNotification | CharacterSubmissionUpdateNotification | FollowingNotification | MediaDataChangeNotification | MediaDeletionNotification | MediaMergeNotification | MediaSubmissionUpdateNotification | RelatedMediaAdditionNotification | StaffSubmissionUpdateNotification | ThreadCommentLikeNotification | ThreadCommentMentionNotification | ThreadCommentReplyNotification | ThreadCommentSubscribedNotification | ThreadLikeNotification
+union NotificationUnion = ActivityLikeNotification | ActivityMentionNotification | ActivityMessageNotification | ActivityReplyLikeNotification | ActivityReplyNotification | ActivityReplySubscribedNotification | AiringNotification | CharacterSubmissionUpdateNotification | FollowRequestAcceptedNotification | FollowRequestNotification | FollowingNotification | MediaDataChangeNotification | MediaDeletionNotification | MediaMergeNotification | MediaSubmissionUpdateNotification | RelatedMediaAdditionNotification | StaffSubmissionUpdateNotification | ThreadCommentLikeNotification | ThreadCommentMentionNotification | ThreadCommentReplyNotification | ThreadCommentSubscribedNotification | ThreadLikeNotification
 
 "Notification for when a activity is liked"
 type ActivityLikeNotification {
@@ -334,6 +334,8 @@ type CharacterSubmission {
     categories: [CharacterStaffSubmissionCategory]
     "Character that the submission is referencing"
     character: Character
+    "Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission."
+    clearedFields: [String]
     createdAt: Int
     "The id of the submission"
     id: Int!
@@ -429,6 +431,42 @@ type Favourites {
         "The amount of entries per page, max 25"
         perPage: Int
     ): StudioConnection
+}
+
+"Notification for when a user accepts the authenticated user's request to follow them"
+type FollowRequestAcceptedNotification {
+    "The notification context text"
+    context: String
+    "The time the notification was created at"
+    createdAt: Int
+    "The id of the Notification"
+    id: Int!
+    "The type of notification"
+    type: NotificationType
+    "The user who accepted the request"
+    user: User
+    "The id of the user who accepted the request"
+    userId: Int!
+}
+
+"Notification for when a user asks to follow the authenticated user"
+type FollowRequestNotification {
+    "The notification context text"
+    context: String
+    "The time the notification was created at"
+    createdAt: Int
+    "The id of the Notification"
+    id: Int!
+    "The note sent with the request, while it is waiting for an answer"
+    note: String
+    "If the request is still waiting for an answer"
+    pending: Boolean
+    "The type of notification"
+    type: NotificationType
+    "The user who sent the request"
+    user: User
+    "The id of the user who sent the request"
+    userId: Int!
 }
 
 "Notification for when the authenticated user is followed by another user"
@@ -622,6 +660,7 @@ type InternalPage {
         "The order the results will be returned in"
         sort: [CharacterSort]
     ): [Character]
+    followRequests: [User]
     followers(
         "The order the results will be returned in"
         sort: [UserSort],
@@ -924,6 +963,8 @@ type InternalPage {
         modId_not: Int,
         "(max 10,000 items)"
         modId_not_in: [Int],
+        "Filter by search query"
+        search: String,
         userId: Int
     ): [ModAction]
     mutualFollowers(
@@ -991,6 +1032,7 @@ type InternalPage {
         "Filter by the user id"
         userId: Int
     ): [RevisionHistory]
+    sentFollowRequests: [User]
     staff(
         "Filter by the staff id"
         id: Int,
@@ -1211,6 +1253,8 @@ type Media {
     nextAiringEpisode: AiringSchedule
     "The number of users with the media on their list"
     popularity: Int
+    "The media's most recently aired episode airing schedule"
+    previousAiringEpisode: AiringSchedule
     "The ranking of the media in a particular time span and format compared to other media"
     rankings: [MediaRank]
     "User recommendations for similar media"
@@ -1784,6 +1828,7 @@ type MessageActivity {
 type ModAction {
     createdAt: Int!
     data: String
+    displayText: String
     "The id of the action"
     id: Int!
     mod: User
@@ -1794,6 +1839,21 @@ type ModAction {
 }
 
 type Mutation {
+    "Let a user who asked to follow the authenticated user follow them"
+    ApproveFollowRequest(
+        "The id of the user who sent the request"
+        userId: Int
+    ): User
+    "Withdraw the authenticated user's pending request to follow a user"
+    CancelFollowRequest(
+        "The id of the user the request was sent to"
+        userId: Int
+    ): User
+    "Turn down a user's request to follow the authenticated user. They are not told."
+    DeclineFollowRequest(
+        "The id of the user who sent the request"
+        userId: Int
+    ): User
     "Delete an activity item of the authenticated users"
     DeleteActivity(
         "The id of the activity to delete"
@@ -2003,6 +2063,8 @@ type Mutation {
     ): Favourites
     "Toggle the un/following of a user"
     ToggleFollow(
+        "Text shown to the user with the follow request. Ignored unless this sends a new follow request. (Max: 400)"
+        note: String,
         "The id of the user to un/follow"
         userId: Int
     ): User
@@ -2121,8 +2183,10 @@ type Mutation {
         scoreFormat: ScoreFormat,
         "The language the user wants to see staff and character names in"
         staffNameLanguage: UserStaffNameLanguage,
-        "Timezone offset format: -?HH:MM"
+        "Timezone offset format: -?HH:MM. Rejected if the user has a timezoneName that doesn't use this offset this year."
         timezone: String,
+        "IANA timezone name, e.g. America/New_York. Replaces any timezone offset."
+        timezoneName: String,
         "User's title language"
         titleLanguage: UserTitleLanguage
     ): User
@@ -2256,6 +2320,7 @@ type Page {
         "The order the results will be returned in"
         sort: [CharacterSort]
     ): [Character]
+    followRequests: [User]
     followers(
         "The order the results will be returned in"
         sort: [UserSort],
@@ -2586,6 +2651,7 @@ type Page {
         "Filter by user id"
         userId: Int
     ): [Review]
+    sentFollowRequests: [User]
     staff(
         "Filter by the staff id"
         id: Int,
@@ -2810,6 +2876,8 @@ type Query {
         mediaType: ExternalLinkMediaType,
         type: ExternalLinkType
     ): [MediaExternalLink]
+    "Follow request query"
+    FollowRequest: User
     "Follower query"
     Follower(
         "The order the results will be returned in"
@@ -3213,6 +3281,8 @@ type Query {
         "Filter by user id"
         userId: Int
     ): Review
+    "Follow requests sent by the authenticated user"
+    SentFollowRequest: User
     "Site statistics query"
     SiteStatistics: SiteStatistics
     "Staff query"
@@ -3661,6 +3731,8 @@ type StaffSubmission {
     assignee: User
     "Filter categories the submission falls into"
     categories: [CharacterStaffSubmissionCategory]
+    "Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission."
+    clearedFields: [String]
     createdAt: Int
     "The id of the submission"
     id: Int!
@@ -4042,14 +4114,20 @@ type User {
         "Deprecated. Use page arguments on each favourite field instead."
         page: Int
     ): Favourites
+    "The note sent with a pending follow request. Only set when the user comes from the authenticated user's own requests (FollowRequest, SentFollowRequest, or Page's followRequests and sentFollowRequests)."
+    followRequestNote: String
     "The id of the user"
     id: Int!
     "If the user is blocked by the authenticated user"
     isBlocked: Boolean
+    "If the authenticated user has a pending request to follow this user"
+    isFollowRequested: Boolean
     "If this user if following the authenticated user"
     isFollower: Boolean
     "If the authenticated user if following this user"
     isFollowing: Boolean
+    "If the user's privacy setting hides their profile from the authenticated user"
+    isLocked: Boolean
     "The user's media list options"
     mediaListOptions: MediaListOptions
     "The user's moderator roles if they are a site moderator"
@@ -4164,8 +4242,10 @@ type UserOptions {
     restrictMessagesToFollowing: Boolean
     "The language the user wants to see staff and character names in"
     staffNameLanguage: UserStaffNameLanguage
-    "The user's timezone offset (Auth user only)"
+    "The user's timezone offset. When timezoneName is set, this is that zone's current offset, which changes with daylight saving (Auth user only)"
     timezone: String
+    "The user's IANA timezone name, e.g. America/New_York (Auth user only)"
+    timezoneName: String
     "The language the user wants to see media titles in"
     titleLanguage: UserTitleLanguage
 }
@@ -4728,6 +4808,10 @@ enum NotificationType {
     CHARACTER_SUBMISSION_UPDATE
     "A user has followed you"
     FOLLOWING
+    "A user has asked to follow you"
+    FOLLOW_REQUEST
+    "A user has accepted your request to follow them"
+    FOLLOW_REQUEST_ACCEPTED
     "An anime or manga has had a data change that affects how a user may track it in their lists"
     MEDIA_DATA_CHANGE
     "An anime or manga on the user's list has been deleted from the site"
@@ -4884,6 +4968,8 @@ enum SubmissionStatus {
 
 "Thread comments sort enums"
 enum ThreadCommentSort {
+    CREATED_AT
+    CREATED_AT_DESC
     ID
     ID_DESC
 }
@@ -4910,6 +4996,8 @@ enum ThreadSort {
 
 "User's account privacy setting"
 enum UserPrivacy {
+    "Only visible to followers the user has approved"
+    FOLLOWER_REQUESTS
     "Private user"
     PRIVATE
     "Public user"
@@ -5051,7 +5139,7 @@ input MediaListOptionsInput {
     advancedScoring: [String]
     "If advanced scoring is enabled"
     advancedScoringEnabled: Boolean
-    "The names of the user's custom lists"
+    "The names of the user's custom lists. Entries stay with each position unless the existing names are only reordered, so rename and reorder lists in separate requests. Use DeleteCustomList to remove a list."
     customLists: [String]
     "The order each list should be displayed in"
     sectionOrder: [String]

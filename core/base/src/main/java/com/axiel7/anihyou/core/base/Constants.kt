@@ -49,3 +49,5 @@ const val CUSTOM_URL_ENGLISH_NAME_PLACEHOLDER = "{english}"
 const val CUSTOM_URL_ID_PLACEHOLDER = "{id}"
 
 const val UTF_8 = "UTF-8"
+
+const val MAX_REQUEST_NOTE_TEXT = 400

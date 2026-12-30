@@ -7,6 +7,7 @@ query ViewerUserInfo {
 fragment UserInfo on User {
     id
     name
+    privacy
     avatar {
         large
     }
@@ -21,6 +22,7 @@ fragment UserInfo on User {
     }
     isFollowing
     isFollower
+    isFollowRequested
     siteUrl
     donatorBadge
     donatorTier

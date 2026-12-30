@@ -7,6 +7,7 @@ val appPackageName = rootProject.extra["appPackageName"] as String
 android {
     namespace = "$appPackageName.core.common"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()

@@ -5,6 +5,7 @@
   ],
   "schedule": ["every sunday"],
   "baseBranches": ["master"],
+  "labels": ["dependencies"],
   "packageRules": [
     {
       "managers": ["maven"],

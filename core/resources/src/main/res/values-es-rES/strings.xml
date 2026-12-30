@@ -245,6 +245,10 @@
     <string name="airing_on_my_list">Emitiéndose en mi lista</string>
     <string name="airing_on_my_list_summary">Muestra solamente animes en emisión que están en tu lista</string>
     <string name="follow">Seguir</string>
+    <string name="follow_request">Solicitar Seguir</string>
+    <string name="cancel_follow_request">Cancelar Solicitud</string>
+    <string name="profile_follow_request_privacy_info">Envía una solicitud de seguimiento antes de ver el perfil.</string>
+    <string name="profile_follow_request_pending_info">Solicitud de seguimiento enviada. Podrás ver el perfil una vez aceptada.</string>
     <string name="follows_you">Te sigue</string>
     <string name="view_anime_list">Ver Lista de Anime</string>
     <string name="view_manga_list">Ver Lista de Manga</string>
@@ -672,7 +676,7 @@
         <item quantity="one">Se emitió el episodio %1$d de %2$s.</item>
         <item quantity="other">Se emitió el episodio %1$d de %2$s.</item>
     </plurals>
-    <string name="notification_start_episode_aired">%1$s comenzó a emitirse</string>
+    <string name="notification_start_episode_aired">%1$s comenzó a emitirse.</string>
     <string name="notification_end_episode_aired">%1$s ha terminado de emitirse.</string>
     <string name="notification_activity_liked">A %s le gustó tu actividad.</string>
     <string name="notification_activity_reply_liked">A %s le gustó tu respuesta a la actividad.</string>
@@ -680,6 +684,11 @@
     <string name="notification_activity_message">%s te envió un mensaje.</string>
     <string name="notification_activity_mention">%s te mencionó en su actividad.</string>
     <string name="notification_following">%s comenzó a seguirte.</string>
+    <string name="notification_following_request">%s ha solicitado seguirte.</string>
+    <string name="notification_following_request_accept">%s ha aceptado tu solicitud de seguimiento.</string>
+    <string name="accept">Aceptar</string>
+    <string name="decline">Rechazar</string>
+    <string name="send">Enviar</string>
     <string name="notification_media_added">%s fue añadido recientemente al sitio.</string>
     <string name="notification_media_changed">%s ha recibido cambios en los datos del sitio</string>
     <string name="notification_media_deleted">%s fue eliminado del sitio</string>

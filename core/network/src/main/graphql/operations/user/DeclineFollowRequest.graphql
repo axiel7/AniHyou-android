@@ -1,0 +1,5 @@
+mutation DeclineFollowRequest($userId: Int) {
+    DeclineFollowRequest(userId: $userId) {
+        id
+    }
+}

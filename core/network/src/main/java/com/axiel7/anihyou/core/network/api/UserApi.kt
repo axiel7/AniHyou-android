@@ -2,6 +2,10 @@ package com.axiel7.anihyou.core.network.api
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.axiel7.anihyou.core.network.ApproveFollowRequestMutation
+import com.axiel7.anihyou.core.network.CancelFollowRequestMutation
+import com.axiel7.anihyou.core.network.DeclineFollowRequestMutation
+import com.axiel7.anihyou.core.network.DeleteCustomListMutation
 import com.axiel7.anihyou.core.network.FollowersQuery
 import com.axiel7.anihyou.core.network.FollowingsQuery
 import com.axiel7.anihyou.core.network.SearchUserQuery
@@ -24,6 +28,7 @@ import com.axiel7.anihyou.core.network.ViewerSettingsQuery
 import com.axiel7.anihyou.core.network.ViewerUserInfoQuery
 import com.axiel7.anihyou.core.network.type.ActivitySort
 import com.axiel7.anihyou.core.network.type.MediaListOptionsInput
+import com.axiel7.anihyou.core.network.type.MediaType
 import com.axiel7.anihyou.core.network.type.ScoreFormat
 import com.axiel7.anihyou.core.network.type.UserStaffNameLanguage
 import com.axiel7.anihyou.core.network.type.UserStatisticsSort
@@ -70,6 +75,17 @@ class UserApi (
             )
         )
 
+    fun deleteCustomListMutation(
+        customList: String,
+        mediaType: MediaType,
+    ) = client
+        .mutation(
+            DeleteCustomListMutation(
+                customList = Optional.presentIfNotNull(customList),
+                type = Optional.presentIfNotNull(mediaType),
+            )
+        )
+
     fun viewerUserInfoQuery() = client.query(ViewerUserInfoQuery())
 
     fun userBasicInfoQuery(
@@ -83,9 +99,31 @@ class UserApi (
             )
         )
 
-    fun toggleFollowMutation(userId: Int) = client
+    fun toggleFollowMutation(userId: Int, note: String? = null) = client
         .mutation(
             ToggleFollowMutation(
+                userId = Optional.present(userId),
+                note = Optional.presentIfNotNull(note)
+            )
+        )
+
+    fun approveFollowRequestMutation(userId: Int) = client
+        .mutation(
+            ApproveFollowRequestMutation(
+                userId = Optional.present(userId)
+            )
+        )
+
+    fun declineFollowRequestMutation(userId: Int) = client
+        .mutation(
+            DeclineFollowRequestMutation(
+                userId = Optional.present(userId)
+            )
+        )
+
+    fun cancelFollowRequestMutation(userId: Int) = client
+        .mutation(
+            CancelFollowRequestMutation(
                 userId = Optional.present(userId)
             )
         )
